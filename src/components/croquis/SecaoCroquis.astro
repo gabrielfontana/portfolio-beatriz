@@ -8,7 +8,7 @@ import Varal from './Varal.astro';
 import Visualizador from './Visualizador.astro';
 import Estudos from './Estudos.astro';
 import logoSketchbook from '../../assets/croquis/logo-sketchbook.png';
-import { faixaDaColecao, resolverMascaras } from '../../lib/croquis';
+import { resolverMascaras } from '../../lib/croquis';
 
 // ---------- Sketchbook: um manequim por pose ----------
 const mapaMascaras = import.meta.glob<ImageMetadata>('/src/content/croquis/*/mascara-*.png', { eager: true, import: 'default' });
@@ -20,7 +20,6 @@ const manequins = (['a', 'b', 'c'] as const)
       .map((l) => ({ id: l.id, titulo: l.data.titulo, alt: l.data.alt, imagem: l.data.imagem, cores: resolverMascaras(l.id, l.data.paleta, mapaMascaras) })),
   )
   .filter((m) => m.length > 0);
-const faixa = faixaDaColecao(looks.map((l) => l.data));
 
 // ---------- À mão ----------
 const camadas = import.meta.glob<string>('/src/content/desenhos/*/{lapis,tempo}.png', { eager: true, query: '?url', import: 'default' });
@@ -60,7 +59,8 @@ const varal = await Promise.all(
     tipo: d.data.tipo,
     folhas: await Promise.all(
       d.data.folhas.map(async (f) => {
-        const img = await getImage({ src: f.imagem, width: Math.min(500, f.imagem.width), format: 'webp' });
+        // as folhas do mural chegam a ~400 px de largura: 800 px cobre telas de densidade 2×
+        const img = await getImage({ src: f.imagem, width: Math.min(800, f.imagem.width), format: 'webp' });
         return { src: img.src, largura: f.imagem.width, altura: f.imagem.height, alt: f.alt };
       }),
     ),
@@ -85,15 +85,13 @@ const logo = await getImage({ src: logoSketchbook, width: 96, format: 'png' });
 <!-- As abas ficam presas só enquanto a seção de croquis está na tela (sticky dentro deste bloco). -->
 <section class="croquis" id="croquis" aria-labelledby="t-croquis" data-pagina-croquis>
     <header class="container croquis-topo">
+      <span class="fita-metrica fita-metrica--h croquis-topo__fita" aria-hidden="true"></span>
       <p class="kicker">Do app ao papel</p>
       <h2 id="t-croquis" data-anim="revelar">Croquis</h2>
       <p class="croquis-topo__linha">
         Looks desenhados no Sketchbook e no papel, e os estudos por trás deles.
       </p>
     </header>
-    <div class="faixa" aria-hidden="true">
-      {faixa.map((hex) => <span style={`--cor: ${hex}`}></span>)}
-    </div>
 
     <nav class="abas" aria-label="Seções da página" data-abas>
       <div class="container abas__lista">
@@ -101,7 +99,9 @@ const logo = await getImage({ src: logoSketchbook, width: 96, format: 'png' });
         <a href="#a-mao" data-aba="a-mao">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z" /><path d="M14 6l4 4" /></svg>À mão
         </a>
-        <a href="#estudos" data-aba="estudos"><img src={logo.src} alt="" width="22" height="22" />Estudos</a>
+        <a href="#estudos" data-aba="estudos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>Estudos
+        </a>
       </div>
     </nav>
 
@@ -124,7 +124,7 @@ const logo = await getImage({ src: logoSketchbook, width: 96, format: 'png' });
         </span>
         <div>
           <h3 id="t-a-mao">Desenhados à mão</h3>
-          <p>Marcador, lápis de cor e grafite no papel. Toque numa folha para ver de perto.</p>
+          <p>O papel antes do molde: grafite, lápis de cor e marcador. Toque numa folha para ver de perto.</p>
         </div>
       </div>
       {aoVivo.map((d) => <DesenhoAoVivo {...d} />)}
@@ -133,7 +133,9 @@ const logo = await getImage({ src: logoSketchbook, width: 96, format: 'png' });
 
     <section class="capitulo container" id="estudos" aria-labelledby="t-estudos">
       <div class="capitulo__titulo">
-        <img src={logo.src} alt="" width="48" height="48" />
+        <span class="capitulo__icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
+        </span>
         <div>
           <h3 id="t-estudos">Estudos no Sketchbook</h3>
           <p>Medidas, referências e dúvidas anotadas durante a criação. Use "Próximo" para ver cada detalhe de perto.</p>
@@ -151,17 +153,17 @@ const logo = await getImage({ src: logoSketchbook, width: 96, format: 'png' });
 
 <style>
   .croquis { scroll-margin-top: var(--altura-menu, 3.3rem); }
-  .croquis-topo { padding-block: 3rem 1.5rem; border-top: 1px solid var(--linha); }
+  .croquis-topo { position: relative; padding-block: 3.5rem 1.5rem; }
+  .croquis-topo__fita { position: absolute; top: 0; left: 0; }
   /* "Croquis" abre a seção do tamanho do h1 (é h2 porque o h1 da página é o nome da Beatriz). */
   .croquis-topo h2 { font-size: clamp(2.4rem, 6vw, 4.5rem); }
-  .croquis-topo__linha { max-width: 48ch; font-size: 1.15rem; margin-top: 1rem; }
-  .faixa { display: flex; height: 18px; margin-bottom: 0; }
-  .faixa span { flex: 1; background: var(--cor); }
+  /* subtítulos sem limite de largura: numa linha só sempre que a tela comporta */
+  .croquis-topo__linha { font-size: 1.15rem; margin-top: 1rem; }
 
   /* Abas presas logo abaixo do menu (a altura do menu vem do script; o valor é só o padrão). */
   .abas {
     position: sticky; top: var(--altura-menu, 3.3rem); z-index: 40;
-    background: var(--papel); border-bottom: 1px solid #14141433;
+    background: var(--papel); border-bottom: 1px solid var(--linha);
   }
   .abas__lista { display: flex; gap: 0.25rem; padding-top: 0.5rem; overflow-x: auto; scrollbar-width: none; }
   .abas a {
@@ -170,7 +172,7 @@ const logo = await getImage({ src: logoSketchbook, width: 96, format: 'png' });
     border: 1px solid transparent; border-bottom: 0;
   }
   .abas a:hover { color: var(--vermelho-texto); }
-  .abas a[aria-current='true'] { background: #fff; border-color: #14141433; }
+  .abas a[aria-current='true'] { background: #fff; border-color: var(--linha); color: var(--bordo); }
   .abas img { width: 22px; height: 22px; border-radius: 5px; }
   .abas svg, .capitulo__icone svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .abas svg { width: 18px; height: 18px; }
@@ -191,7 +193,7 @@ const logo = await getImage({ src: logoSketchbook, width: 96, format: 'png' });
   .capitulo__titulo { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
   .capitulo__titulo img { width: 48px; height: 48px; border-radius: 11px; flex: none; }
   .capitulo__titulo h3 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.3rem); }
-  .capitulo__titulo p { margin: 0.35rem 0 0; max-width: 60ch; }
+  .capitulo__titulo p { margin: 0.35rem 0 0; }
   .capitulo__icone { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border: 1px solid var(--linha); border-radius: 11px; }
   .capitulo__icone svg { width: 26px; height: 26px; }
   /* O desenho ao vivo vai de ponta a ponta; o mural vem depois dele. */

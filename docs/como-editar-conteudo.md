@@ -12,7 +12,7 @@ npm run dev      # abre em http://localhost:4321 e atualiza sozinho ao salvar
 O site é **uma página só** (`/`), lida de cima para baixo:
 1. **Sobre:** retrato, nome, um texto curto, habilidades e o botão do currículo.
 2. **Croquis:** o Sketchbook, os desenhos à mão e os estudos.
-3. **Contato:** WhatsApp, e-mail e Instagram, fechando a página.
+3. **Contato:** WhatsApp e e-mail, fechando a página.
 
 O menu leva a cada uma dessas partes.
 
@@ -20,7 +20,7 @@ O menu leva a cada uma dessas partes.
 - Nome, cargo, cidade, texto de abertura (abaixo do `---`) e habilidades: `src/content/sobre/sobre.md`.
 - Retrato: `src/content/sobre/retrato.jpg`.
 - CV em PDF: substitua `public/cv-beatriz.pdf`. A trajetória completa fica nele.
-- WhatsApp, e-mail e Instagram: `src/data/site.json`.
+- WhatsApp e e-mail: `src/data/site.json`.
 - Imagem de prévia de link (WhatsApp, redes): o primeiro look do Sketchbook.
 
 ## Trocar placeholders por fotos reais

@@ -69,21 +69,24 @@ const GIROS = [-2.2, 1.6, -0.9, 2.4, -1.7, 0.8, -2.6, 1.2];
 </div>
 
 <style>
-  /* O quadro: papel kraft com pintinhas, borda de madeira clara. */
+  /* O quadro: cortiça clara puxada para o creme e o bordô do site, com moldura bordô suave. */
   .mural {
     padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 3.5vw, 3rem) clamp(1rem, 3vw, 2.5rem);
     border-radius: 6px;
     /* folhas tortas na última coluna não podem passar da borda do quadro */
     overflow-x: clip;
     background:
-      radial-gradient(#5a40201a 1px, transparent 1.4px) 0 0 / 7px 7px,
-      radial-gradient(#ffffff26 1px, transparent 1.6px) 3px 4px / 11px 11px,
-      #cdb28a;
-    box-shadow: inset 0 0 0 10px #b89468, inset 0 0 0 11px #0000001f, inset 0 3px 18px #0000002e;
+      radial-gradient(#6516001a 1px, transparent 1.4px) 0 0 / 7px 7px,
+      radial-gradient(#ffffff40 1px, transparent 1.6px) 3px 4px / 11px 11px,
+      #dccfc0;
+    box-shadow: inset 0 0 0 10px #9c6a5c, inset 0 0 0 11px #0000001f, inset 0 3px 18px #4a0f0026;
   }
   /* Colunas no estilo "masonry": cada folha cai na coluna mais curta, com a altura dela. */
-  .mural__grade { list-style: none; margin: 0; padding: 0; columns: 5 160px; column-gap: clamp(1.25rem, 2.6vw, 2.5rem); }
-  .mural__grade--rascunhos { columns: 7 120px; column-gap: clamp(1rem, 2vw, 1.75rem); }
+  /* Folhas grandes: no máximo 3 colunas de coloridos e 4 de rascunhos. */
+  .mural__grade { list-style: none; margin: 0; padding: 0; columns: 3 260px; column-gap: clamp(1.5rem, 3vw, 3rem); }
+  /* Os rascunhos começam bem abaixo dos coloridos: as folhas de trás das pilhas descem alguns px,
+     e a margem do último item de cada coluna se perde na quebra das colunas. */
+  .mural__grade--rascunhos { columns: 4 200px; column-gap: clamp(1.5rem, 3vw, 3rem); margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 
   .preso {
     position: relative; break-inside: avoid; margin: 0 0 clamp(1.75rem, 3vw, 2.5rem);
@@ -97,7 +100,7 @@ const GIROS = [-2.2, 1.6, -0.9, 2.4, -1.7, 0.8, -2.6, 1.2];
   .alfinete {
     position: absolute; z-index: 6; top: 0.4rem; left: 50%; translate: -50% 0;
     width: 15px; height: 15px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #e8857f, var(--vermelho-texto) 55%, #6e1f24);
+    background: radial-gradient(circle at 35% 35%, #e8857f, var(--vermelho-texto) 55%, #4a0000);
     box-shadow: 1px 3px 3px #0005;
   }
   .fita {
@@ -118,7 +121,7 @@ const GIROS = [-2.2, 1.6, -0.9, 2.4, -1.7, 0.8, -2.6, 1.2];
 
   @media (max-width: 767px) {
     .mural__grade { columns: 2; column-gap: 1.1rem; }
-    .mural__grade--rascunhos { columns: 3; column-gap: 0.8rem; }
+    .mural__grade--rascunhos { columns: 2; column-gap: 1.1rem; margin-top: 2.25rem; }
     .folha:not(.folha--topo) { translate: calc(var(--k) * 4px) calc(var(--k) * 4px); rotate: calc(var(--k) * 1.5deg); }
     .alfinete { width: 12px; height: 12px; }
     .fita { width: 3.2rem; height: 1.1rem; }

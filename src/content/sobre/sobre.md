@@ -5,12 +5,9 @@ cidade: Cordeirópolis (SP)
 retrato: ./retrato.jpg
 retratoAlt: Retrato de Beatriz sentada num banco verde, diante de um painel colorido de crochê.
 habilidades:
-  - Modelagem plana
+  - Modelagem manual e digital
   - Moulage
-  - Graduação de moldes
-  - Corte
-  - Costura à mão e industrial
+  - Gradação
   - Ficha técnica
-  - Croqui de moda
 ---
 Texto provisório de abertura: duas ou três frases que apresentam a Beatriz e o trabalho dela como modelista.

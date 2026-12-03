@@ -1,9 +1,11 @@
-import { ouvir, reduzido, type FolhaVisor, type Limpeza } from './comum';
+import { lerFolhas, ouvir, reduzido, type FolhaVisor, type Limpeza } from './comum';
 
 /** Troca de folha como num baralho: devagar (~1 s), cada carta com curva macia. */
 const TROCA_MS = 1000;
-/** Voo de abrir e de fechar: o mesmo ritmo e as mesmas curvas do folhear. */
+/** Voo de abrir: o mesmo ritmo e as mesmas curvas do folhear. */
 const VOO_MS = TROCA_MS;
+/** Voo de fechar (botão, clique fora ou Esc): mais rápido, para sair sem esperar. */
+const FECHAR_MS = 520;
 /** Até onde a carta é puxada para a esquerda antes de mudar de camada (fora do monte, inclinada). */
 const FORA = 'translateX(-72%) translateY(-2%) rotate(-9deg)';
 /** Carta guardada embaixo do monte: no centro, um pouco menor (coberta pela de cima). */
@@ -15,15 +17,26 @@ const TRAZER = 'cubic-bezier(.4,0,.2,1)';
 const ESPERA_MAX = 700;
 
 const carregadas = new Map<string, Promise<void>>();
+/** Imagens grandes já decodificadas (prontas para pintar sem espera). */
+const prontas = new Set<string>();
 function carregar(src: string): Promise<void> {
   let p = carregadas.get(src);
   if (!p) {
     const img = new Image();
     img.src = src;
-    p = img.decode().catch(() => {});
+    p = img.decode().then(
+      () => void prontas.add(src),
+      () => {},
+    );
     carregadas.set(src, p);
   }
   return p;
+}
+
+/** Imagem da própria folha que já está pintada na página (no mural ou na mesa), para abrir sem esperar. */
+function imagemNaTela(el?: HTMLElement): string | null {
+  const img = el?.querySelector<HTMLImageElement>('img');
+  return img && img.complete && img.naturalWidth > 0 ? img.currentSrc || img.src : null;
 }
 const ZOOM = 2.6;
 
@@ -66,6 +79,7 @@ export function iniciar(raiz: HTMLElement): Limpeza {
   const traco = $<HTMLImageElement>('[data-traco]');
   const cor = $<HTMLImageElement>('[data-cor]');
   const proxima = $<HTMLButtonElement>('[data-proxima]');
+  const seta = $<HTMLButtonElement>('[data-proxima-seta]');
   const miniaturas = $('[data-miniaturas]');
   const contador = $('[data-contador]');
   const corte = $<HTMLInputElement>('[data-corte]');
@@ -86,7 +100,8 @@ export function iniciar(raiz: HTMLElement): Limpeza {
     const f = folhas[atual];
     const n = folhas.length;
     contador.textContent = n > 1 ? `Folha ${atual + 1} de ${n}` : '';
-    mesa.style.setProperty('--ar', `${f.largura} / ${f.altura}`);
+    // no palco: a mesa herda, e a seta usa para ficar ao lado da folha
+    palco.style.setProperty('--ar', `${f.largura} / ${f.altura}`);
     traco.src = f.src;
     cor.src = f.src;
     cor.alt = f.alt;
@@ -96,16 +111,21 @@ export function iniciar(raiz: HTMLElement): Limpeza {
     corte.value = '100';
     aplicarCorte();
     proxima.hidden = n < 2;
+    seta.hidden = n < 2;
     if (n > 1) proxima.querySelector('img')!.src = folhas[(atual + 1) % n].src;
     miniaturas.hidden = n < 2;
+    // as miniaturas são montadas uma vez por abertura: recriá-las a cada troca fazia a fileira piscar
+    Array.from(miniaturas.children).forEach((b, j) => b.setAttribute('aria-current', String(j === atual)));
+  }
+
+  function montarMiniaturas() {
     miniaturas.replaceChildren(
-      ...(n < 2
+      ...(folhas.length < 2
         ? []
         : folhas.map((g, j) => {
             const b = document.createElement('button');
             b.type = 'button';
             b.setAttribute('aria-label', `Folha ${j + 1}`);
-            b.setAttribute('aria-current', String(j === atual));
             const img = document.createElement('img');
             img.src = g.mini;
             img.alt = '';
@@ -113,6 +133,12 @@ export function iniciar(raiz: HTMLElement): Limpeza {
             return b;
           })),
     );
+  }
+
+  /** Espera as imagens do elemento poderem ser pintadas (com teto, para nunca travar). */
+  function pintaveis(el: HTMLElement) {
+    const imgs = Array.from(el.querySelectorAll<HTMLImageElement>('img[src]'));
+    return Promise.race([Promise.all(imgs.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, ESPERA_MAX))]);
   }
 
   /** Transformação que põe a folha do visor por cima da origem (para o voo de ida e de volta). */
@@ -125,6 +151,9 @@ export function iniciar(raiz: HTMLElement): Limpeza {
   }
 
   let fechando = false;
+  /** Voo de volta em andamento e o fim do fechamento: abrir outro croqui nesse meio-tempo encerra o voo na hora. */
+  let vooDeVolta: Animation | null = null;
+  let fechamento: Promise<void> | null = null;
   /** Número da troca de folha mais recente (uma troca antiga que termina de esperar é ignorada). */
   let troca = 0;
   /** Número da abertura mais recente (dois toques rápidos: só a última abre). */
@@ -134,20 +163,40 @@ export function iniciar(raiz: HTMLElement): Limpeza {
   let avisarAoFechar: AoFechar | undefined;
 
   async function abrir(lista: FolhaVisor[], indice: number, el?: HTMLElement, aoFechar?: AoFechar) {
-    if (visor.open || fechando) return;
+    if (fechando) {
+      // tocou noutro croqui durante o voo de volta: o voo termina na hora e o novo abre em seguida
+      vooDeVolta?.finish();
+      await fechamento;
+    }
+    if (visor.open) return;
     const minha = ++abertura;
     // já baixa e decodifica as folhas do grupo: trocar de folha não pisca em branco
     lista.forEach((f) => void carregar(f.src));
-    // Só abre quando a folha tocada já pode ser pintada: trocar o src de uma <img> deixa a imagem
-    // ANTERIOR na tela até a nova chegar (era a folha antiga aparecendo por um instante).
-    await Promise.race([carregar(lista[indice].src), new Promise((r) => setTimeout(r, ESPERA_MAX))]);
+    const grande = lista[indice].src;
+    // Abre na hora com a imagem da folha que já está na tela (a do mural, menor) e troca pela grande
+    // quando ela decodificar. Esperar a grande antes de abrir dava um atraso perceptível no clique.
+    // Sem imagem na tela, espera a grande (trocar o src de uma <img> deixa a imagem ANTERIOR na tela
+    // até a nova chegar: era a folha de outro desenho aparecendo por um instante).
+    const provisoria = prontas.has(grande) ? null : imagemNaTela(el);
+    if (!provisoria) await Promise.race([carregar(grande), new Promise((r) => setTimeout(r, ESPERA_MAX))]);
     if (minha !== abertura || visor.open) return;
     folhas = lista;
     atual = indice;
     indiceDaOrigem = indice;
     avisarAoFechar = aoFechar;
     origem = el ?? null;
+    montarMiniaturas();
     mostrar();
+    if (provisoria && !prontas.has(grande)) {
+      traco.src = provisoria;
+      cor.src = provisoria;
+      void carregar(grande).then(() => {
+        // só troca se a mesma folha continua aberta (sem ter folheado nem fechado)
+        if (minha !== abertura || !visor.open || fechando || folhas[atual]?.src !== grande) return;
+        traco.src = grande;
+        cor.src = grande;
+      });
+    }
     visor.showModal();
     if (reduzido() || !origem) return;
     folha.animate(
@@ -164,9 +213,28 @@ export function iniciar(raiz: HTMLElement): Limpeza {
   }
   abrirAtual = (lista, indice, el, aoFechar) => void abrir(lista, indice, el, aoFechar);
 
-  async function fechar() {
+  function fechar() {
     if (fechando || !visor.open) return;
     fechando = true;
+    fechamento = concluirFechamento().finally(() => {
+      fechando = false;
+      fechamento = null;
+      vooDeVolta = null;
+    });
+    return fechamento;
+  }
+
+  async function concluirFechamento() {
+    // Durante o voo de volta o visualizador deixa de ser modal e não recebe cliques: a página já
+    // responde, e dá para abrir o próximo croqui sem esperar a animação.
+    // A classe vem ANTES do show(): o show() põe o foco num botão do visualizador, e sem a posição fixa
+    // ele estaria no fim da seção de croquis, e a página rolava até lá. A rolagem é guardada e
+    // devolvida por garantia (o fim do fechamento também devolve o foco à folha do mural).
+    const rolagem = window.scrollY;
+    visor.classList.add('visor--saindo');
+    visor.close();
+    visor.show();
+    if (window.scrollY !== rolagem) window.scrollTo({ top: rolagem, behavior: 'instant' });
     troca++; // cancela uma troca de folha que ainda esperava a imagem
     mesa.querySelectorAll('[data-folha-velha]').forEach((e) => e.remove());
     lupa.classList.remove('ativa');
@@ -174,27 +242,30 @@ export function iniciar(raiz: HTMLElement): Limpeza {
     // essa folha no topo da pilha antes do voo, e ela pousa no lugar certo, sem trocar de imagem.
     const mesmaFolha = atual === indiceDaOrigem || (avisarAoFechar?.(atual) ?? false);
     if (!reduzido() && origem && origem.isConnected) {
-      controles.forEach((c) => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: VOO_MS * 0.3, fill: 'forwards' }));
-      fundo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: VOO_MS * 0.7, delay: VOO_MS * 0.25, fill: 'forwards' });
+      controles.forEach((c) => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FECHAR_MS * 0.3, fill: 'forwards' }));
+      fundo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FECHAR_MS * 0.7, delay: FECHAR_MS * 0.25, fill: 'forwards' });
       // Sem como pôr a folha na origem (fichas do desenho ao vivo), ela esmaece em vez de voar.
       const volta = mesmaFolha
         ? [{ transform: 'none' }, { transform: sobreAOrigem(origem), boxShadow: '0 2px 6px #0003' }]
         : [{ transform: 'none', opacity: 1 }, { transform: 'scale(.96)', opacity: 0 }];
-      await folha.animate(volta, { duration: VOO_MS, easing: GUARDAR, fill: 'forwards' }).finished.catch(() => {});
+      vooDeVolta = folha.animate(volta, { duration: FECHAR_MS, easing: GUARDAR, fill: 'forwards' });
+      await vooDeVolta.finished.catch(() => {});
     }
     if (origem) origem.style.visibility = '';
+    const rolagemFinal = window.scrollY;
     visor.close();
+    if (window.scrollY !== rolagemFinal) window.scrollTo({ top: rolagemFinal, behavior: 'instant' });
     [folha, fundo, ...controles].forEach((e) => e.getAnimations().forEach((a) => a.cancel()));
     // esvazia o visualizador: a próxima abertura nunca mostra a folha deste grupo
     [traco, cor, proxima.querySelector('img')!].forEach((img) => img.removeAttribute('src'));
     miniaturas.replaceChildren();
-    fechando = false;
+    visor.classList.remove('visor--saindo');
   }
 
   async function irPara(destino: number, sentido?: 1 | -1) {
     const n = folhas.length;
     const j = (destino + n) % n;
-    if (j === atual || n < 2) return;
+    if (j === atual || n < 2 || fechando) return;
     const dir = sentido ?? (j > atual ? 1 : -1);
     lupa.classList.remove('ativa');
     // só troca quando a imagem nova já pode ser pintada (senão a folha pisca em branco)
@@ -215,8 +286,6 @@ export function iniciar(raiz: HTMLElement): Limpeza {
     // A carta que sai é uma cópia só visual (com o tamanho de agora: não estica se a proporção mudar).
     // Tudo opaco o tempo todo.
     mesa.querySelectorAll('[data-folha-velha]').forEach((e) => e.remove());
-    const poseAntes = poseDaProxima(); // de onde a carta que espiava sai (inclusive com o mouse em cima)
-    const antes = folha.getBoundingClientRect();
     const velha = folha.cloneNode(true) as HTMLElement;
     velha.setAttribute('aria-hidden', 'true');
     velha.dataset.folhaVelha = '';
@@ -225,6 +294,12 @@ export function iniciar(raiz: HTMLElement): Limpeza {
       delete e.dataset.traco;
       delete e.dataset.cor;
     });
+    // A cópia só entra na tela com as imagens prontas: um <img> recém-clonado aparece em branco por um
+    // quadro (era a tela "piscando" ao avançar).
+    await pintaveis(velha);
+    if (minha !== troca || !visor.open) return;
+    const poseAntes = poseDaProxima(); // de onde a carta que espiava sai (inclusive com o mouse em cima)
+    const antes = folha.getBoundingClientRect();
     atual = j;
     mostrar();
     const mesaAgora = mesa.getBoundingClientRect();
@@ -314,8 +389,18 @@ export function iniciar(raiz: HTMLElement): Limpeza {
   }
   let toque: { x: number; y: number; lupa: boolean; arrastou: boolean; timer: number; ultimo: PointerEvent } | null = null;
 
+  // Mouse por cima de um desenho (mural ou mesa): já baixa e decodifica as folhas grandes dele, para o
+  // clique abrir direto na versão nítida.
+  const preCarregados = new WeakSet<HTMLElement>();
   const limpezas: Limpeza[] = [
+    ouvir(raiz, 'pointerover', (e) => {
+      const g = (e.target as HTMLElement).closest?.<HTMLElement>('[data-folhas]');
+      if (!g || preCarregados.has(g) || g.closest('#visualizador')) return;
+      preCarregados.add(g);
+      lerFolhas(g).forEach((f) => void carregar(f.src));
+    }),
     ouvir(proxima, 'click', () => void irPara(atual + 1, 1)),
+    ouvir(seta, 'click', () => void irPara(atual + 1, 1)),
     ouvir(miniaturas, 'click', (e) => {
       const b = (e.target as HTMLElement).closest('button');
       const j = b ? Array.from(miniaturas.children).indexOf(b) : -1;
@@ -339,7 +424,7 @@ export function iniciar(raiz: HTMLElement): Limpeza {
     }),
     ouvir(palco, 'pointerdown', (e) => {
       const ev = e as PointerEvent;
-      if (ev.pointerType === 'mouse' || (ev.target as HTMLElement).closest('[data-proxima]')) return;
+      if (ev.pointerType === 'mouse' || (ev.target as HTMLElement).closest('[data-proxima], [data-proxima-seta]')) return;
       const t = { x: ev.clientX, y: ev.clientY, lupa: false, arrastou: false, ultimo: ev, timer: 0 };
       t.timer = window.setTimeout(() => {
         if (toque === t && !t.arrastou) {

@@ -8,7 +8,7 @@ const links = [
 ---
 <header class="nav">
   <div class="container nav__barra">
-    <a href="/" class="nav__logo" aria-label="Beatriz — página inicial">B<span>eatriz</span></a>
+    <a href="/" class="nav__logo" aria-label="Beatriz Chiusi — página inicial">Beatriz Chiusi</a>
     <nav aria-label="Principal">
       <ul>
         {links.map((l) => (
@@ -32,10 +32,9 @@ const links = [
     gap: 0.75rem; flex-wrap: wrap; padding-block: 0.6rem;
   }
   .nav__logo {
-    font-family: var(--fonte-display); font-size: 1.6rem; font-weight: 600;
-    text-decoration: none; line-height: 1;
+    font-family: var(--fonte-nome); font-size: 1.7rem; font-weight: 400;
+    text-decoration: none; line-height: 1; color: var(--bordo);
   }
-  .nav__logo span { font-style: italic; font-weight: 400; }
   ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; margin: 0; padding: 0; }
   ul a:hover { color: var(--vermelho-texto); }
   ul a {

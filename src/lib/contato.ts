@@ -8,7 +8,3 @@ export function linkWhatsApp(telefone: string, mensagem?: string): string {
   const url = `https://wa.me/${digitos}`;
   return mensagem ? `${url}?text=${encodeURIComponent(mensagem)}` : url;
 }
-
-export function linkInstagram(usuario: string): string {
-  return `https://instagram.com/${usuario.trim().replace(/^@/, '')}`;
-}

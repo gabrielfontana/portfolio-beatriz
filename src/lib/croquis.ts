@@ -24,7 +24,3 @@ export function resolverMascaras<T>(
     return { ...cor, chave: chaveDaCor(cor.hex), mascara };
   });
 }
-
-export function faixaDaColecao(looks: { paleta?: CorDaPaleta[] }[]): string[] {
-  return looks.flatMap((l) => (l.paleta ?? []).map((c) => c.hex));
-}

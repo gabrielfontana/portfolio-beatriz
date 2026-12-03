@@ -333,17 +333,54 @@ test('visualizador: fechar e abrir outro desenho nunca mostra a folha do desenho
     const visor = document.querySelector<HTMLDialogElement>('#visualizador')!;
     const cor = visor.querySelector<HTMLImageElement>('[data-cor]')!;
     const quadro = () => {
-      if (visor.open) w.quadros.push({ src: cor.getAttribute('src') ?? '', pronta: cor.complete && cor.naturalWidth > 0 });
+      if (visor.open) w.quadros.push({ src: cor.src, pronta: cor.complete && cor.naturalWidth > 0 });
       if (w.quadros.length < 40) requestAnimationFrame(quadro);
     };
     requestAnimationFrame(quadro);
   });
-  const esperada = await page.locator('#looks-historicos').evaluate((g) => JSON.parse((g as HTMLElement).dataset.folhas!)[0].src as string);
+  // a folha certa: a grande, ou (enquanto a grande decodifica) a mesma folha que já estava no mural
+  const esperadas = await page.locator('#looks-historicos').evaluate((g) => [
+    new URL(JSON.parse((g as HTMLElement).dataset.folhas!)[0].src as string, location.href).href,
+    g.querySelector<HTMLImageElement>('.folha--topo img')!.src,
+  ]);
   await abrirGrupo(page, '#looks-historicos', isMobile);
   await esperarVoo(page);
   const quadros = await page.evaluate(() => (window as unknown as { quadros: Array<{ src: string; pronta: boolean }> }).quadros);
   expect(quadros.length).toBeGreaterThan(0);
-  expect(quadros.filter((q) => q.src !== esperada || !q.pronta)).toEqual([]);
+  expect(quadros.filter((q) => !esperadas.includes(q.src) || !q.pronta)).toEqual([]);
+  // e termina na grande
+  await expect.poll(() => page.locator('#visualizador [data-cor]').evaluate((c: HTMLImageElement) => c.src)).toBe(esperadas[0]);
+});
+
+test('mural: fechar o visualizador não rola a página, e o próximo croqui abre durante o voo de volta', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'o clique fora da folha fecha só com mouse');
+  await abrir(page);
+  await abrirGrupo(page, '#anos-70', false);
+  await esperarVoo(page);
+  const antes = await page.evaluate(() => window.scrollY);
+  // registra a maior distância da rolagem original durante todo o fechamento
+  await page.evaluate((y) => {
+    const w = window as unknown as { desvio: number };
+    w.desvio = 0;
+    const medir = () => {
+      w.desvio = Math.max(w.desvio, Math.abs(window.scrollY - y));
+      if (document.querySelector<HTMLDialogElement>('#visualizador')!.open) requestAnimationFrame(medir);
+    };
+    requestAnimationFrame(medir);
+  }, antes);
+  await page.mouse.click(10, (page.viewportSize()!.height) / 2); // fora da folha
+  await expect(page.locator('#visualizador')).toHaveJSProperty('open', false);
+  expect(await page.evaluate(() => (window as unknown as { desvio: number }).desvio)).toBe(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(antes);
+
+  // fechar e, no meio do voo de volta, tocar noutro desenho: ele abre sem esperar o fim do voo
+  await abrirGrupo(page, '#anos-70', false);
+  await esperarVoo(page);
+  await page.mouse.click(10, (page.viewportSize()!.height) / 2);
+  await expect(page.locator('#visualizador')).toHaveClass(/visor--saindo/);
+  await page.locator('[data-varal] [data-grupo]:not(#anos-70)').first().click();
+  await expect(page.locator('#visualizador')).not.toHaveClass(/visor--saindo/);
+  await expect(page.locator('#visualizador')).toHaveJSProperty('open', true);
 });
 
 test('mural: fechar o visualizador em outra folha deixa essa folha no topo da pilha', async ({ page, isMobile }) => {
@@ -478,6 +515,9 @@ test('visualizador: próxima folha espiando, miniaturas e setas do teclado', asy
 test('visualizador: a folha preenche a mesa com a proporção da imagem (sem faixas brancas)', async ({ page, isMobile }) => {
   await abrir(page, { reduzido: true });
   await abrirGrupo(page, '#anos-70', isMobile);
+  // abre com a imagem do mural e troca pela grande: mede na grande
+  const grande = await page.locator('#anos-70').evaluate((g) => JSON.parse((g as HTMLElement).dataset.folhas!)[0].src as string);
+  await expect(page.locator('#visualizador [data-cor]')).toHaveAttribute('src', grande);
   const [caixa, natural] = await page.locator('#visualizador [data-cor]').evaluate(async (el: HTMLImageElement) => {
     await el.decode();
     const r = el.getBoundingClientRect();

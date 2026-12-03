@@ -1,6 +1,6 @@
 # Portfólio da Beatriz
 
-Site estático (portfólio + currículo) de uma modelista, com visual de caderno de ateliê (papel, grafite, fonte Fraunces e o vermelho dos croquis como acento; nada de cara de revista). Só em português. É **uma página só** (`src/pages/index.astro`), nesta ordem: **sobre** (`#sobre`: retrato, texto curto, habilidades e CV), **croquis** (`#croquis`, `src/components/croquis/SecaoCroquis.astro`) e **contato** (`#contato`, `src/components/Contato.astro`, que é o rodapé do layout). O menu só tem âncoras. As páginas de coleções, peças e processo foram removidas (estão no histórico do git). Quem edita o conteúdo é o Gabriel, direto nos arquivos (sem CMS). O guia de edição para humanos está em [docs/como-editar-conteudo.md](docs/como-editar-conteudo.md). Specs e planos estão em `docs/superpowers/`.
+Site estático (portfólio + currículo) de uma modelista, com visual de caderno de ateliê nas cores da identidade da Beatriz (dois bordôs e creme), elementos de modelagem (fita métrica, pesponto), Adogare no nome e Montserrat nos títulos; nada de cara de revista. Só em português. É **uma página só** (`src/pages/index.astro`), nesta ordem: **sobre** (`#sobre`: retrato, texto curto, habilidades e CV), **croquis** (`#croquis`, `src/components/croquis/SecaoCroquis.astro`) e **contato** (`#contato`, `src/components/Contato.astro`, que é o rodapé do layout). O menu só tem âncoras. As páginas de coleções, peças e processo foram removidas (estão no histórico do git). Quem edita o conteúdo é o Gabriel, direto nos arquivos (sem CMS). O guia de edição para humanos está em [docs/como-editar-conteudo.md](docs/como-editar-conteudo.md). Specs e planos estão em `docs/superpowers/`.
 
 ## Comandos
 ```bash
@@ -23,9 +23,10 @@ Antes de dar algo por pronto, rode: `npx astro check`, `npm test` e `npx playwri
 - **404:** `not_found_handling: "none"`. Rotas antigas (`/sobre`, `/croquis`…) respondem 404, sem cair na página inicial.
 
 ## Stack e convenções
-- **Versões:** Astro 5 (fixado em 5.18.x), GSAP 3 + ScrollTrigger, sharp. Fontes self-hosted via `@fontsource-variable` (Fraunces e Inter).
+- **Versões:** Astro 5 (fixado em 5.18.x), GSAP 3 + ScrollTrigger, sharp. Fontes self-hosted: Montserrat e Inter via `@fontsource-variable`; Adogare (comercial, Storytype Studio) em `public/fonts/adogare.otf`, com `@font-face` em `tokens.css` e preload no layout.
 - **Idioma do código:** nomes de variáveis, funções, arquivos, testes e commits em **português**. Siga o estilo do arquivo ao redor.
-- **Cores e tipografia:** ficam em `src/styles/tokens.css` (`--papel`, `--papel-escuro`, `--tinta`, `--grafite` para texto secundário, `--linha` para separadores finos, `--vermelho-texto` como acento). Títulos em Fraunces (eixo SOFT), texto em Inter. Botões e chips são contornados e arredondados; sem sombras duras nem CAIXA ALTA espaçada.
+- **Cores e tipografia:** ficam em `src/styles/tokens.css`, definidas pela Beatriz (`--bordo` #651600, `--bordo-claro` #77190b, `--creme` #f1efe6 = `--papel`; mais `--papel-escuro`, `--tinta`, `--grafite` para texto secundário, `--linha` para separadores finos e `--vermelho-texto`, que hoje é o bordô). Títulos e botões em bordô (o claro em hover, colchetes e fita métrica); o rodapé (contato) é bordô com texto creme, como a frente do cartão. Fontes: `--fonte-nome` (Adogare) só no nome da Beatriz (h1 e logo do menu), `--fonte-display` (Montserrat) nos demais títulos e rótulos, `--fonte-texto` (Inter) no texto. Botões e chips são contornados e arredondados; sem sombras duras nem CAIXA ALTA espaçada.
+- **Elementos de modelagem:** a classe `.fita-metrica` (`--h` deitada) em `global.css`, decorativa (`aria-hidden`), e o pesponto (borda tracejada) nas habilidades e no retrato. A curva francesa foi testada e removida a pedido. Rótulos `.kicker` levam colchetes como no cartão.
 - **Conteúdo:** fica em `src/content/` (collections com schema Zod em `src/content.config.ts`), `src/data/site.json` e `public/`. Lógica pura e testável fica em `src/lib/`.
 - **Commits:** terminam com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Branches:** o trabalho está na `main`, com remoto `origin` no GitHub (`gabrielfontana/portfolio-beatriz`).
@@ -72,20 +73,21 @@ Spec: `docs/superpowers/specs/2026-10-04-croquis-provador-design.md` (escrita qu
   - **No fim:** a imagem final (com marca) volta no lugar do canvas.
   - **Mesa de luz:** vai de ponta a ponta porque a seção `#a-mao` é larga (não usar `100vw`, que causa rolagem lateral). Ela tem `overflow: clip`, porque as fichas esperam fora da tela.
 - **Mural** (antigo varal; o componente ainda se chama `Varal.astro` e o seletor é `[data-varal]`):
-  - Quadro de papel kraft com as folhas presas por alfinete ou fita crepe, um pouco tortas (giros fixos, sem sorteio). Tudo fica à mostra, em colunas CSS (`columns`), sem rolagem lateral. As folhas ficam paradas e já aparecem com a cor (sem efeito de grafite ao rolar); só se endireitam ao passar o mouse.
+  - Quadro de cortiça clara nos tons do site (creme rosado, moldura bordô suave) com as folhas presas por alfinete ou fita crepe, um pouco tortas (giros fixos, sem sorteio). Tudo fica à mostra, em colunas CSS (`columns`), sem rolagem lateral. As folhas ficam paradas e já aparecem com a cor (sem efeito de grafite ao rolar); só se endireitam ao passar o mouse.
   - Os rascunhos (`tipo: rascunho`) vão por último, numa grade própria embaixo dos coloridos, e **sem** o filtro de grafite, que apagava os traços leves.
   - Sem etiqueta por desenho, porque os títulos são nomes de pasta.
   - **Colunas:** nada pode sair do topo de um item (alfinete e fita têm `top` positivo). Senão, o navegador desenha a sobra no pé da coluna anterior.
   - Folha deitada usa a proporção da imagem.
 - **Visualizador** (`<dialog>` único):
   - **Abertura:** a folha voa da origem até o centro e a origem fica `visibility: hidden` até fechar. A página fica atrás, desfocada.
-    - Só abre quando a imagem tocada já está decodificada (limite de 0,7 s). Trocar o `src` de uma `<img>` deixa a imagem anterior na tela até a nova chegar.
+    - Abre na hora: se a imagem grande ainda não decodificou, mostra a imagem da própria folha que já está pintada na página (mural ou mesa) e troca pela grande quando ela fica pronta. Sem imagem na tela, espera a grande (limite de 0,7 s), porque trocar o `src` de uma `<img>` deixa a imagem anterior na tela até a nova chegar. Passar o mouse sobre um desenho (`[data-folhas]`) já pré-carrega as folhas grandes.
     - Ao fechar, o visualizador é esvaziado (sem `src`).
-  - **Ritmo único:** abrir, fechar e folhear duram o mesmo (`VOO_MS = TROCA_MS`, 1 s) e usam as mesmas curvas macias, no mural e na mesa de luz (é o mesmo visualizador). Nos testes, espere o fim com `esperarVoo(page)`, não com tempo fixo.
-  - **Navegação:** a próxima folha espia atrás da atual, há miniaturas, arraste e as setas do documento.
+    - Durante o voo de volta, o `<dialog>` deixa de ser modal (`close()` + `show()`, classe `visor--saindo`, sem cliques), para a página já responder. Abrir outro croqui nesse meio-tempo termina o voo na hora (`vooDeVolta.finish()`) e abre o novo.
+  - **Ritmo:** abrir e folhear duram o mesmo (`VOO_MS = TROCA_MS`, 1 s) e usam as mesmas curvas macias, no mural e na mesa de luz (é o mesmo visualizador). Fechar (botão, clique fora ou Esc) é mais rápido, `FECHAR_MS` (~0,5 s), a pedido. Nos testes, espere o fim com `esperarVoo(page)`, não com tempo fixo.
+  - **Navegação:** a próxima folha espia atrás da atual, há miniaturas, arraste e as setas do documento. A seta de avançar (`[data-proxima-seta]`) fica presa no palco, ao lado da pilha, e não se mexe com a folha; a posição vem de `--ar`, que fica no palco (a mesa herda).
     - A troca é um baralho (~1 s), com tudo opaco. Avançando, a carta de cima (cópia `[data-folha-velha]`) é puxada para a esquerda por cima e, no meio, passa para baixo do monte (`z-index` nos keyframes). A carta que espiava parte da MESMA pose torta (lida do `transform` computado da "próxima") e endireita aos poucos. Voltando, é o inverso.
     - A "próxima" já mostra a folha seguinte por baixo da carta que vem para a frente: ela aparece espiando quando a carta sai da frente.
-    - Cada troca também espera a imagem decodificar.
+    - Cada troca também espera a imagem decodificar. A cópia da carta que sai (`[data-folha-velha]`) só entra na tela depois que as imagens dela decodificam (um `<img>` recém-clonado pinta em branco por um quadro), e as miniaturas são montadas uma vez por abertura (recriá-las a cada troca piscava).
   - **Fechar em outra folha:** `abrirVisualizador(…, aoFechar)` avisa o índice final. O mural põe essa folha no topo da pilha (`porNoTopo` em `varal.ts`, `data-topo` no grupo) antes do voo de volta, e reabrir o grupo começa nela. Sem `aoFechar` (fichas do desenho ao vivo), a folha esmaece em vez de voar.
   - **Lupa:** fica acima da folha (`z-index`). No toque, liga ao segurar o dedo.
 - **Estudos:**

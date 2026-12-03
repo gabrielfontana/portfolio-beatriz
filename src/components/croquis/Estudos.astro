@@ -64,9 +64,9 @@ const { estudos } = Astro.props;
   .estudo__painel { display: grid; gap: 0.6rem; justify-items: center; }
   .estudo__painel[hidden], .estudo__inteira[hidden] { display: none; }
   .estudo__botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
-  .estudo__botao { font: 600 0.9rem/1 var(--fonte-texto); padding: 0.65rem 1.2rem; border: 1px solid var(--tinta); border-radius: 999px; background: var(--papel); color: var(--tinta); cursor: pointer; }
-  .estudo__botao--principal, .estudo__botao:hover { background: var(--tinta); color: var(--papel); }
-  .estudo__botao:disabled { opacity: 0.35; cursor: default; background: var(--papel); color: var(--tinta); }
+  .estudo__botao { font: 600 0.9rem/1 var(--fonte-texto); padding: 0.65rem 1.2rem; border: 1px solid var(--bordo); border-radius: 999px; background: var(--papel); color: var(--bordo); cursor: pointer; }
+  .estudo__botao--principal, .estudo__botao:hover { background: var(--bordo); color: var(--papel); }
+  .estudo__botao:disabled { opacity: 0.35; cursor: default; background: var(--papel); color: var(--bordo); }
   .estudo__inteira { padding: 0.2rem 0; border: 0; background: none; font: inherit; font-size: 0.9rem; text-decoration: underline; cursor: pointer; color: var(--tinta); }
 
   /* Com o script: uma prancha por vez. */

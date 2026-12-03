@@ -1,16 +1,31 @@
 :root {
-  /* Caderno de ateliê: papel, grafite e o vermelho dos próprios croquis. */
-  --papel: #f6efe4;
-  --papel-escuro: #ede3d3;
-  --tinta: #2a2622;
-  /* Texto secundário (legendas, rótulos): 6,4:1 sobre o papel. */
-  --grafite: #5c554e;
+  /* Cores da identidade da Beatriz: dois bordôs e o creme. */
+  --bordo: #651600;
+  --bordo-claro: #77190b;
+  --creme: #f1efe6;
+  --papel: var(--creme);
+  --papel-escuro: #e6e2d5;
+  /* Texto corrido: quase preto puxado para o bordô. */
+  --tinta: #2b1210;
+  /* Texto secundário (legendas, rótulos): 7:1 sobre o papel. */
+  --grafite: #5e4a46;
   /* Linhas finas de separação, como traço de lápis. */
-  --linha: #2a262233;
-  /* Acento tirado dos croquis; passa no AA para texto pequeno sobre o papel. */
-  --vermelho-texto: #a8323a;
-  --fonte-display: 'Fraunces Variable', Georgia, serif;
+  --linha: #5a1a1433;
+  /* Acento: o bordô (10:1 sobre o papel). */
+  --vermelho-texto: var(--bordo);
+  /* Adogare só no nome da Beatriz (h1 e logo do menu); Montserrat nos títulos; Inter no texto. */
+  --fonte-nome: 'Adogare', 'Didot', 'Bodoni MT', Georgia, serif;
+  --fonte-display: 'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --fonte-texto: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --gutter: clamp(16px, 4vw, 48px);
   --max: 1280px;
+}
+
+/* Fonte do nome, servida pelo próprio site (public/fonts) para aparecer para todo visitante. */
+@font-face {
+  font-family: 'Adogare';
+  src: url('/fonts/adogare.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }

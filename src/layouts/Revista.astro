@@ -1,6 +1,5 @@
 ---
-import '@fontsource-variable/fraunces/soft.css';
-import '@fontsource-variable/fraunces/soft-italic.css';
+import '@fontsource-variable/montserrat/wght.css';
 import '@fontsource-variable/inter/wght.css';
 import '../styles/tokens.css';
 import '../styles/global.css';
@@ -47,6 +46,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta property="og:image:height" content={String(og.attributes.height)} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/adogare.otf" as="font" type="font/otf" crossorigin />
     <ClientRouter />
   </head>
   <body>

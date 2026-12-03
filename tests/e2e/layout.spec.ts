@@ -24,11 +24,11 @@ test('contato traz os contatos clicáveis', async ({ page }) => {
     'href',
     /^https:\/\/wa\.me\/5519998338584\?text=/,
   );
-  await expect(contato.getByRole('link', { name: 'beatrizchiusipintos@gmail.com' })).toHaveAttribute(
+  await expect(contato.getByRole('link', { name: 'beatriz.chiusi@outlook.com' })).toHaveAttribute(
     'href',
-    'mailto:beatrizchiusipintos@gmail.com',
+    'mailto:beatriz.chiusi@outlook.com',
   );
-  await expect(contato.getByRole('link', { name: '@biachiusi' })).toHaveAttribute('href', 'https://instagram.com/biachiusi');
+  await expect(contato.getByText(/Instagram/)).toHaveCount(0);
   await expect(contato.getByText(/Direção criativa/)).toHaveCount(0);
 });
 

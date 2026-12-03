@@ -11,7 +11,7 @@ test('o trecho do sobre apresenta a Beatriz com as habilidades', async ({ page }
   const sobre = page.locator('#sobre');
   await expect(sobre.getByRole('heading', { level: 1 })).toHaveText('Beatriz Chiusi');
   await expect(sobre.getByRole('img')).toHaveAttribute('alt', /Retrato de Beatriz/);
-  await expect(sobre.getByRole('list', { name: 'Habilidades' }).getByRole('listitem')).toContainText(['Modelagem plana', 'Moulage']);
+  await expect(sobre.getByRole('list', { name: 'Habilidades' }).getByRole('listitem')).toContainText(['Modelagem manual e digital', 'Moulage', 'Gradação', 'Ficha técnica']);
 });
 
 test('botão baixa o currículo em PDF', async ({ page }) => {

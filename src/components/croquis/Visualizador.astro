@@ -18,6 +18,10 @@
           <div class="visor__linha" aria-hidden="true"></div>
         </div>
       </div>
+      <!-- seta fixa ao lado da pilha: não se mexe com a folha que espia nem na troca -->
+      <button type="button" class="visor__seta" data-proxima-seta data-controle aria-label="Próxima folha">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5" /></svg>
+      </button>
       <div class="visor__lupa" data-lupa aria-hidden="true"></div>
     </div>
     <div class="visor__base" data-controle>
@@ -42,23 +46,29 @@
     background: transparent; color: var(--tinta); overflow: hidden;
   }
   .visor::backdrop { background: transparent; }
+  /* No voo de volta ele deixa de ser modal (sai da camada do topo): fica fixo por cima de tudo, mas os
+     cliques passam para a página, que já pode abrir outro croqui. */
+  .visor.visor--saindo { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
   .visor__fundo {
-    position: absolute; inset: 0; background: #f6efe4b3;
+    position: absolute; inset: 0; background: color-mix(in srgb, var(--papel) 70%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(0.75); backdrop-filter: blur(14px) saturate(0.75);
   }
   .visor__grade { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
   .visor__topo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem var(--gutter); }
   .visor__contador { margin: 0; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; }
   .visor__botao, .visor__miniaturas :global(button) {
-    font: inherit; color: var(--tinta); background: var(--papel); border: 1px solid var(--tinta); cursor: pointer;
+    font: inherit; color: var(--bordo); background: var(--papel); border: 1px solid var(--bordo); cursor: pointer;
   }
   .visor__botao { padding: 0.4rem 0.9rem; font-size: 0.85rem; font-weight: 700; }
-  .visor__botao:hover { background: var(--tinta); color: var(--papel); }
+  .visor__botao:hover { background: var(--bordo); color: var(--papel); }
 
   .visor__palco { position: relative; display: grid; place-items: center; overflow: hidden; touch-action: none; }
   /* largura pela proporção da folha (com teto de altura e de largura): a folha preenche a mesa sem faixas */
   .visor__mesa { position: relative; width: min(80vw, calc(68dvh * var(--ar, 0.707))); aspect-ratio: var(--ar, 0.707); }
-  @media (max-width: 767px) { .visor__mesa { width: min(84vw, calc(62dvh * var(--ar, 0.707))); } }
+  @media (max-width: 767px) {
+    .visor__mesa { width: min(84vw, calc(62dvh * var(--ar, 0.707))); }
+    .visor__palco { --mesa-w: min(84vw, calc(62dvh * var(--ar, 0.707))); }
+  }
   .visor__folha { position: absolute; inset: 0; z-index: 2; background: #fff; box-shadow: 0 30px 80px #0000002e, 0 4px 12px #0000001f; }
   .visor__folha img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
   .visor__traco { filter: grayscale(1) contrast(1.6) brightness(1.08); }
@@ -73,11 +83,21 @@
   .visor__proxima[hidden] { display: none; }
   .visor__proxima:hover, .visor__proxima:focus-visible { transform: translateX(23%) rotate(5deg) scale(0.95); }
   .visor__proxima img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  /* seta grande na borda que aparece, para ficar óbvio que dá para avançar */
-  .visor__proxima::after {
-    content: '›'; position: absolute; right: -22px; top: 50%; translate: 0 -50%; width: 44px; height: 44px; border-radius: 50%;
-    background: var(--tinta); color: var(--papel); font-size: 1.8rem; line-height: 40px; text-align: center; box-shadow: 0 4px 12px #0003;
+  /* Seta de avançar: presa no palco, à direita da folha que espia (a largura da mesa vem da proporção
+     da folha, em --ar no palco). Nunca passa da borda da tela. */
+  .visor__palco { --mesa-w: min(80vw, calc(68dvh * var(--ar, 0.707))); }
+  .visor__seta {
+    position: absolute; z-index: 5; top: 50%; translate: 0 -50%;
+    left: min(calc(50% + var(--mesa-w) * 0.67 + 1.25rem), calc(100% - 44px - 0.75rem));
+    display: grid; place-items: center;
+    width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+    background: var(--bordo); color: var(--creme);
+    box-shadow: 0 4px 12px #0003; transition: background 0.2s;
   }
+  .visor__seta svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .visor__seta:hover { background: var(--bordo-claro); }
+  .visor__seta:focus-visible { outline: 2px solid var(--bordo); outline-offset: 3px; }
+  .visor__seta[hidden] { display: none; }
   /* a lupa fica acima da folha (que tem z-index por causa da próxima folha espiando) */
   .visor__lupa {
     position: absolute; z-index: 30; width: 220px; height: 220px; border-radius: 50%; border: 3px solid #fff;
@@ -104,6 +124,5 @@
   }
   @media (max-width: 767px) {
     .visor__proxima { transform: translateX(9%) rotate(3deg) scale(0.95); }
-    .visor__proxima::after { right: -14px; }
   }
 </style>

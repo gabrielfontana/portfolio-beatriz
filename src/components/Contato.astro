@@ -1,9 +1,10 @@
 ---
 import site from '../data/site.json';
-import { linkWhatsApp, linkInstagram } from '../lib/contato';
+import { linkWhatsApp } from '../lib/contato';
 
 const c = site.contatos;
 ---
+<!-- O rodapé é a frente do cartão de visitas: vinho com texto creme. -->
 <footer id="contato" class="contato" aria-labelledby="t-contato">
   <div class="container contato__grade">
     <div>
@@ -20,28 +21,30 @@ const c = site.contatos;
         <span class="kicker">E-mail</span>
         <a href={`mailto:${c.email}`}>{c.email}</a>
       </li>
-      <li>
-        <span class="kicker">Instagram</span>
-        <a href={linkInstagram(c.instagram)} target="_blank" rel="noopener">{c.instagram}</a>
-      </li>
     </ul>
   </div>
 </footer>
 
 <style>
-  .contato { background: var(--papel-escuro); border-top: 1px solid var(--linha); padding-block: 4rem; margin-top: 4rem; }
+  .contato {
+    background: var(--bordo); color: var(--creme);
+    padding-block: 5rem; margin-top: 4rem;
+  }
   .contato__grade { display: grid; gap: 2.5rem; }
+  .contato .kicker { color: var(--creme); opacity: 0.85; }
+  .contato .kicker::before, .contato .kicker::after { color: inherit; }
   .contato__titulo {
-    font-family: var(--fonte-display); font-style: italic;
-    font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 400; line-height: 1.05; margin: 0.5rem 0 1rem;
+    font-family: var(--fonte-display); color: var(--creme);
+    font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 600; line-height: 1.05; margin: 0.5rem 0 1rem;
   }
   .contato__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
   .contato__lista li { display: grid; gap: 0.25rem; }
   .contato__lista a {
-    color: var(--tinta); font-family: var(--fonte-display); font-size: clamp(1.2rem, 2.6vw, 1.6rem);
+    color: var(--creme); font-family: var(--fonte-display); font-weight: 500; font-size: clamp(1.15rem, 2.4vw, 1.5rem);
     text-decoration: none; overflow-wrap: anywhere;
   }
-  .contato__lista a:hover { color: var(--vermelho-texto); text-decoration: underline; }
+  .contato__lista a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .contato :focus-visible { outline-color: var(--creme); }
   @media (min-width: 768px) {
     .contato__grade { grid-template-columns: 1.2fr 1fr; }
   }

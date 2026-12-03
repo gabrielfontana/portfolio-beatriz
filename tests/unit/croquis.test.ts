@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chaveDaCor, caminhoDaMascara, resolverMascaras, faixaDaColecao } from '../../src/lib/croquis';
+import { chaveDaCor, caminhoDaMascara, resolverMascaras } from '../../src/lib/croquis';
 
 describe('chaveDaCor / caminhoDaMascara', () => {
   it('remove # e normaliza para minúsculas', () => {
@@ -25,17 +25,5 @@ describe('resolverMascaras', () => {
   });
   it('máscara faltando: erro claro com a cor e o look', () => {
     expect(() => resolverMascaras('look-02', paleta, mapa)).toThrow('Falta a máscara de #BF343A em look-02: rode npm run paletas');
-  });
-});
-
-describe('faixaDaColecao', () => {
-  it('junta as paletas na ordem, ignorando looks sem paleta', () => {
-    expect(
-      faixaDaColecao([
-        { paleta: [{ hex: '#111111', nome: 'a' }, { hex: '#222222', nome: 'b' }] },
-        {},
-        { paleta: [{ hex: '#333333', nome: 'c' }] },
-      ]),
-    ).toEqual(['#111111', '#222222', '#333333']);
   });
 });

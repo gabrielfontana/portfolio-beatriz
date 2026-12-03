@@ -65,6 +65,7 @@ test('fontes servidas pelo próprio site (sem CSS externo bloqueando a renderiza
   await expect(page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   const familias = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family));
-  expect(familias.join(',')).toMatch(/Fraunces/);
+  expect(familias.join(',')).toMatch(/Montserrat/);
+  expect(familias.join(',')).toMatch(/Adogare/);
   expect(familias.join(',')).toMatch(/Inter/);
 });

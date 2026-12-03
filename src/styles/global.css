@@ -12,24 +12,29 @@ img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
 h1, h2, h3 {
   font-family: var(--fonte-display);
-  font-weight: 500;
-  font-variation-settings: 'SOFT' 100;
-  line-height: 1.05;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
   margin: 0;
   overflow-wrap: break-word;
+  color: var(--bordo);
 }
-h1 { font-size: clamp(2.4rem, 6vw, 4.5rem); letter-spacing: -0.01em; }
+/* O h1 é o nome da Beatriz: na fonte da assinatura (Adogare), como no cartão. */
+h1 { font-family: var(--fonte-nome); font-weight: 400; letter-spacing: 0; line-height: 1; font-size: clamp(2.8rem, 7vw, 5.2rem); }
 h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
 h3 { font-size: clamp(1.3rem, 2.2vw, 1.75rem); }
 .container { width: min(100% - 2 * var(--gutter), var(--max)); margin-inline: auto; }
-/* Rótulo acima dos títulos: anotação em itálico, como num caderno. */
+/* Rótulo acima dos títulos, como os do cartão ("[contato]"). */
 .kicker {
   font-family: var(--fonte-display);
-  font-style: italic;
-  font-size: 1rem;
+  font-size: 0.95rem;
+  font-weight: 500;
   color: var(--grafite);
   margin: 0;
 }
+/* Colchetes do cartão de visitas ("[contato]"), no vinho. */
+.kicker::before { content: '['; color: var(--bordo-claro); margin-right: 0.1em; }
+.kicker::after { content: ']'; color: var(--bordo-claro); margin-left: 0.1em; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -40,13 +45,33 @@ h3 { font-size: clamp(1.3rem, 2.2vw, 1.75rem); }
 .botao {
   display: inline-flex; align-items: center; gap: 0.5rem;
   padding: 0.75rem 1.3rem;
-  background: transparent; color: var(--tinta);
-  border: 1px solid var(--tinta); border-radius: 999px;
+  background: transparent; color: var(--bordo);
+  border: 1px solid var(--bordo); border-radius: 999px;
   font-size: 0.9rem; font-weight: 600;
   text-decoration: none;
   transition: background 0.2s, color 0.2s;
 }
-.botao:hover { background: var(--tinta); color: var(--papel); }
+.botao:hover { background: var(--bordo-claro); border-color: var(--bordo-claro); color: var(--creme); }
+
+/* Fita métrica, como a do verso do cartão: risco a cada 10 px, maior a cada 50 e 100.
+   Vertical por padrão (riscos saem da linha para a esquerda); --h deixa deitada (riscos para baixo). */
+.fita-metrica {
+  --fita-cor: var(--bordo-claro);
+  display: block; width: 30px; height: 100%;
+  background:
+    linear-gradient(var(--fita-cor), var(--fita-cor)) right / 2px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--fita-cor) 0 1.5px, transparent 1.5px 100px) right / 30px 100% no-repeat,
+    repeating-linear-gradient(to bottom, transparent 0 50px, var(--fita-cor) 50px 51.5px, transparent 51.5px 100px) right / 18px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--fita-cor) 0 1.5px, transparent 1.5px 10px) right / 10px 100% no-repeat;
+}
+.fita-metrica--h {
+  width: 100%; height: 30px;
+  background:
+    linear-gradient(var(--fita-cor), var(--fita-cor)) top / 100% 2px no-repeat,
+    repeating-linear-gradient(to right, var(--fita-cor) 0 1.5px, transparent 1.5px 100px) top / 100% 30px no-repeat,
+    repeating-linear-gradient(to right, transparent 0 50px, var(--fita-cor) 50px 51.5px, transparent 51.5px 100px) top / 100% 18px no-repeat,
+    repeating-linear-gradient(to right, var(--fita-cor) 0 1.5px, transparent 1.5px 10px) top / 100% 10px no-repeat;
+}
 
 @keyframes virar-sai { to { opacity: 0; transform: perspective(1400px) rotateY(16deg) translateX(-6%); } }
 @keyframes virar-entra { from { opacity: 0; transform: perspective(1400px) rotateY(-12deg) translateX(8%); } }
