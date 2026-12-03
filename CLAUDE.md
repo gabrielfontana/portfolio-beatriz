@@ -96,6 +96,7 @@ Spec: `docs/superpowers/specs/2026-10-04-croquis-provador-design.md` (escrita qu
 - **Scripts:** `src/scripts/croquis/` (`index.ts` + módulos). Rodam em `astro:page-load`, limpam em `astro:before-swap` e marcam `data-croquis="pronto"` no `<html>` para os testes.
 
 ## Armadilhas conhecidas
+- **Rolagem ao atualizar:** o navegador restaura a rolagem com o layout sem JS (todos os looks em grade, página muito mais alta). Quando o provador empilha os looks, a página encolhe. Por isso `src/scripts/croquis/index.ts` reaplica `history.state.scrollY` (salvo pelo ClientRouter) na primeira montagem, só em `reload` e `back_forward`.
 - **Rolagem restaurada nos testes:** reabrir a mesma URL na mesma aba do Playwright restaura a rolagem anterior. Para testar vários tamanhos de tela, abra uma aba nova (`context.newPage()`).
 - **Bash do Windows:**
   - Heredoc com `\\` vira `\`. Para arquivos com barras invertidas, use a ferramenta Write.

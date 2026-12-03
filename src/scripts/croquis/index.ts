@@ -17,11 +17,28 @@ function limpar() {
   delete document.documentElement.dataset.croquis;
 }
 
+let primeiraMontagem = true;
+
+/**
+ * Ao atualizar a página (ou voltar a ela), a rolagem é restaurada ANTES deste script: com o layout sem
+ * JS, em que todos os looks aparecem em grade e a página é bem mais alta. Quando o provador empilha os
+ * looks, a página encolhe e a pessoa ia parar perto do Sketchbook. Aqui, com a altura já final, a
+ * rolagem salva pelo ClientRouter (history.state.scrollY) é aplicada de novo.
+ */
+function restaurarRolagem() {
+  const navegacao = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (navegacao?.type !== 'reload' && navegacao?.type !== 'back_forward') return;
+  const y = (history.state as { scrollY?: unknown } | null)?.scrollY;
+  if (typeof y === 'number' && Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
+}
+
 function iniciar() {
   limpar();
   const raiz = document.querySelector<HTMLElement>('[data-pagina-croquis]');
   if (!raiz) return;
   limpezas = [abas(raiz), provador(raiz), visualizador(raiz), aoVivo(raiz), varal(raiz), estudos(raiz)];
+  if (primeiraMontagem) restaurarRolagem();
+  primeiraMontagem = false;
   document.documentElement.dataset.croquis = 'pronto';
 }
 

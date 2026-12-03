@@ -697,3 +697,15 @@ test('as imagens publicadas são as geradas pelo npm run croquis (quadro comum 2
   }, src!);
   expect(tamanho[0] / tamanho[1]).toBeCloseTo(2 / 3, 2);
 });
+
+test('atualizar a página mantém a rolagem (não volta para o Sketchbook)', async ({ page }) => {
+  await abrir(page);
+  await rolarAte(page, '#estudos', 0);
+  await page.waitForTimeout(600); // o ClientRouter guarda a rolagem no history.state
+  const antes = await page.evaluate(() => window.scrollY);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-croquis', 'pronto');
+  await page.waitForTimeout(300);
+  const depois = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(depois - antes)).toBeLessThan(80);
+});
