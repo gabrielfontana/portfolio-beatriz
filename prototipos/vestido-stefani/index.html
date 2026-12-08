@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protótipo · Vestido Stefani, do molde ao vestido</title>
+  <link rel="stylesheet" href="../../node_modules/@fontsource-variable/montserrat/index.css">
+  <link rel="stylesheet" href="../../node_modules/@fontsource-variable/inter/index.css">
+  <style>
+    @font-face { font-family: 'Adogare'; src: url('../../public/fonts/adogare.otf') format('opentype'); font-display: swap; }
+    :root {
+      --bordo: #651600; --bordo-claro: #77190b; --creme: #f1efe6; --papel: #f1efe6;
+      --papel-escuro: #e6e1d3; --tinta: #2a1a14; --grafite: #5b4f49; --linha: #d6cfbf;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--papel); color: var(--tinta); font-family: 'Inter Variable', system-ui, sans-serif; line-height: 1.55; }
+    main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .aviso { font-size: .8rem; color: var(--grafite); margin: 0 0 1.5rem; }
+    .kicker { font-family: 'Montserrat Variable', sans-serif; color: var(--bordo-claro); font-weight: 600; font-size: .9rem; margin: 0; }
+    .kicker::before { content: '[ '; } .kicker::after { content: ' ]'; }
+    h1 { font-family: 'Montserrat Variable', sans-serif; color: var(--bordo); font-weight: 700; font-size: clamp(1.6rem, 4vw, 2.4rem); margin: .25rem 0 .5rem; }
+    .intro { max-width: 60ch; margin: 0 0 1.5rem; }
+    .palco { position: relative; border: 1.5px dashed var(--bordo-claro); border-radius: 18px; padding: 10px; background: var(--papel); }
+    canvas { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; background: #ebe5d6; touch-action: pan-y; cursor: grab; }
+    canvas.arrastando { cursor: grabbing; }
+    @media (max-width: 700px) { canvas { aspect-ratio: 4 / 5; } }
+    .legenda { min-height: 3.2em; margin: .9rem .25rem .4rem; font-size: 1rem; }
+    .legenda strong { font-family: 'Montserrat Variable', sans-serif; color: var(--bordo); }
+    .controles { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; padding: 0 .25rem .25rem; }
+    button { font: 600 .9rem 'Montserrat Variable', sans-serif; color: var(--bordo); background: transparent; border: 1.5px solid var(--bordo); border-radius: 999px; padding: .45rem 1rem; cursor: pointer; }
+    button:hover { color: var(--bordo-claro); border-color: var(--bordo-claro); background: #fff6; }
+    input[type=range] { flex: 1; min-width: 160px; accent-color: var(--bordo); }
+    .tempo { font-variant-numeric: tabular-nums; font-size: .85rem; color: var(--grafite); min-width: 4.5em; text-align: right; }
+    .dica { font-size: .85rem; color: var(--grafite); margin: .6rem .25rem 0; }
+    .credito { margin-top: .2rem; font-size: .78rem; }
+    .credito a { color: var(--bordo-claro); }
+    .caminho { margin-top: 3rem; }
+    .caminho h2 { font-family: 'Montserrat Variable', sans-serif; color: var(--bordo); font-size: 1.4rem; margin: .25rem 0 1rem; }
+    .figuras { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 1rem; align-items: start; }
+    @media (max-width: 700px) { .figuras { grid-template-columns: 1fr 1fr; } .figuras figure:first-child { grid-column: 1 / -1; } }
+    figure { margin: 0; }
+    figure img { width: 100%; display: block; border-radius: 10px; border: 1.5px dashed var(--bordo-claro); padding: 6px; background: #fff8; }
+    figcaption { font-size: .85rem; color: var(--grafite); margin-top: .4rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="aviso">Protótipo à parte, fora do site. Não é publicado.</p>
+    <p class="kicker">do molde ao vestido</p>
+    <h1>Vestido Stefani</h1>
+    <p class="intro">As peças abaixo são o molde de verdade, lido do arquivo DXF exportado do molde.me: linha de corte, linha de costura (pesponto) e as dobras. A animação desenha o molde e abre a saia cortada na dobra; depois mostra o vestido pronto num manequim em 3D, de frente e de costas.</p>
+
+    <div class="palco">
+      <canvas id="cena" aria-label="Animação: o molde plano do Vestido Stefani se desenha e a saia se abre; depois, o vestido pronto num manequim em 3D gira, de frente e de costas." role="img"></canvas>
+      <p class="legenda" id="legenda" aria-live="polite"></p>
+      <div class="controles">
+        <button type="button" id="tocar">Pausar</button>
+        <button type="button" id="recomecar">Recomeçar</button>
+        <input type="range" id="linha" min="0" max="1" step="0.001" value="0" aria-label="Linha do tempo da animação">
+        <span class="tempo" id="tempo">0,0 s</span>
+      </div>
+      <p class="dica">Arraste o vestido para girar.</p>
+      <p class="dica credito" id="credito"></p>
+    </div>
+
+    <section class="caminho">
+      <p class="kicker">referências</p>
+      <h2>Croqui e peça pronta</h2>
+      <div class="figuras">
+        <figure><img src="imagens/croqui.webp" alt="Croqui do Vestido Stefani, frente e costas, em azul, com laço nas costas."><figcaption>Croqui, frente e costas (Beatriz Chiusi, nov/2026)</figcaption></figure>
+        <figure><img src="imagens/foto-frente.webp" alt="Vestido pronto visto de frente."><figcaption>A peça pronta, frente</figcaption></figure>
+        <figure><img src="imagens/foto-costas.png" alt="Vestido pronto visto de costas, com o laço."><figcaption>A peça pronta, costas</figcaption></figure>
+      </div>
+    </section>
+  </main>
+  <script type="importmap">
+    { "imports": { "three": "../../node_modules/three/build/three.module.js", "three/addons/": "../../node_modules/three/examples/jsm/" } }
+  </script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
