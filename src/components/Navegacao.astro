@@ -42,8 +42,9 @@ const links = [
     font-size: 0.9rem; font-weight: 500;
     text-decoration: none;
   }
-  /* No celular o menu quebra em duas linhas e, preso, tomaria boa parte da tela: lá ele rola junto. */
-  @media (max-width: 767px) {
+  /* No celular o menu quebra em duas linhas e, preso, tomaria boa parte da tela: lá ele rola junto.
+     Em tela baixa (celular deitado) também: menu e abas presos cobriam um quarto da tela. */
+  @media (max-width: 767px), (max-height: 500px) {
     .nav { position: relative; }
   }
   @media (min-width: 768px) {

@@ -18,7 +18,8 @@ export function iniciar(raiz: HTMLElement): Limpeza {
   const ro = new ResizeObserver(medir);
   if (menu) ro.observe(menu);
   // ao cruzar o breakpoint o menu passa de solto a preso (ou o contrário) sem mudar de altura
-  const largura = window.matchMedia('(max-width: 767px)');
+  // (o mesmo do Navegacao.astro: celular em pé ou tela baixa)
+  const largura = window.matchMedia('(max-width: 767px), (max-height: 500px)');
   largura.addEventListener('change', medir);
 
   const marcar = (id: string) => abas.forEach((a) => a.setAttribute('aria-current', String(a.dataset.aba === id)));

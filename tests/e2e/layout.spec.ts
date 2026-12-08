@@ -18,6 +18,19 @@ test('o menu leva ao contato, no fim da página', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Vamos conversar?' })).toBeInViewport();
 });
 
+test('em tela baixa (celular deitado), o menu rola junto e não cobre a tela', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/');
+  const nav = page.locator('header.nav');
+  await expect(nav).toHaveCSS('position', 'relative');
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  await expect(nav).not.toBeInViewport();
+  // presas no topo ficam só as abas dos croquis, sem o menu por cima
+  await page.locator('#croquis').evaluate((s) => window.scrollTo(0, window.scrollY + s.getBoundingClientRect().top + 800));
+  await expect(page.locator('.abas')).toBeInViewport();
+  expect((await page.locator('.abas').boundingBox())!.y).toBeLessThanOrEqual(1);
+});
+
 test('contato traz os contatos clicáveis', async ({ page }) => {
   await page.goto('/');
   const contato = page.locator('#contato');

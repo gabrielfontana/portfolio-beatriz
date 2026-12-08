@@ -127,6 +127,10 @@ export function iniciar(raiz: HTMLElement): Limpeza {
             b.type = 'button';
             b.setAttribute('aria-label', `Folha ${j + 1}`);
             const img = document.createElement('img');
+            // a proporção já vale antes de a imagem chegar: sem ela a fileira nascia sem altura e, ao
+            // carregar, a base crescia e a folha aberta pulava (e encolhia em telas baixas) depois do voo
+            img.width = g.largura;
+            img.height = g.altura;
             img.src = g.mini;
             img.alt = '';
             b.append(img);
@@ -380,6 +384,8 @@ export function iniciar(raiz: HTMLElement): Limpeza {
     const pr = palco.getBoundingClientRect();
     const raio = lupa.offsetWidth / 2 || 110;
     lupa.classList.add('ativa');
+    // no toque ela fica acima do dedo; perto do topo da tela não cabe em cima e passa para baixo dele
+    lupa.classList.toggle('abaixo', toque !== null && y - lupa.offsetHeight * 1.3 < 0);
     lupa.style.left = `${x - pr.left}px`;
     lupa.style.top = `${y - pr.top}px`;
     lupa.style.backgroundImage = `url("${folhas[atual].src}")`;

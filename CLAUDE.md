@@ -107,15 +107,20 @@ Spec: `docs/superpowers/specs/2026-10-04-croquis-provador-design.md` (escrita qu
     - A "próxima" já mostra a folha seguinte por baixo da carta que vem para a frente: ela aparece espiando quando a carta sai da frente.
     - Cada troca também espera a imagem decodificar. A cópia da carta que sai (`[data-folha-velha]`) só entra na tela depois que as imagens dela decodificam (um `<img>` recém-clonado pinta em branco por um quadro), e as miniaturas são montadas uma vez por abertura (recriá-las a cada troca piscava).
   - **Fechar em outra folha:** `abrirVisualizador(…, aoFechar)` avisa o índice final. O mural põe essa folha no topo da pilha (`porNoTopo` em `varal.ts`, `data-topo` no grupo) antes do voo de volta, e reabrir o grupo começa nela. Sem `aoFechar` (fichas do desenho ao vivo), a folha esmaece em vez de voar.
-  - **Lupa:** fica acima da folha (`z-index`). No toque, liga ao segurar o dedo.
+  - **Lupa:** fica acima da folha (`z-index`). No toque, liga ao segurar o dedo e fica acima dele; perto do topo da tela passa para baixo (`.abaixo`).
+  - **Página travada:** aberto (modal), `html:has(#visualizador:modal)` tem `overflow: hidden`, para a página de trás não rolar (senão a folha voltava para um lugar fora da tela), e `scrollbar-gutter: stable`, para ela não pular para o lado. A calha fica só nessa regra: no `html` sempre, ela sobrava onde a barra não aparece (o Chromium dos testes esconde as barras, e a página encolhia 15 px).
+  - **Telas baixas:** o palco é um contêiner (`container-type: size`) e `--mesa-w` tem teto de `90cqh`, para a folha nunca passar para trás das miniaturas (notebook com a barra do navegador). Com `max-height: 520px` (celular deitado), topo e base afinam, miniaturas e régua ficam numa linha e a dica some.
+  - **Miniaturas:** nascem com `width`/`height` da folha. Sem isso a fileira não tinha altura até as imagens chegarem: o voo media a folha grande demais e, ao carregar, a base crescia e a folha pulava.
 - **Estudos:**
-  - Os pontos ficam em % da imagem. O quadro tem largura calculada pela proporção (com teto de altura), para o ponto ficar sobre a anotação.
+  - Os pontos ficam em % da imagem. O quadro tem largura calculada pela proporção (com teto de altura), para o ponto ficar sobre a anotação. O teto também desconta o menu e as abas (`100svh - --altura-menu - 9rem`), para prancha e botões caberem em notebooks baixos, e o `scroll-margin-top` do `.estudo` põe a prancha aproximada logo abaixo deles.
   - **Nenhuma anotação aparece na tela:** nem texto, nem pontos. Os pontos (`x`, `y`) ficam escondidos e só dizem para onde o zoom vai a cada "Próximo". O `texto` de cada anotação continua no conteúdo, mas não é exibido (só um contador para leitores de tela).
 - **Scripts:** `src/scripts/croquis/` (`index.ts` + módulos). Rodam em `astro:page-load`, limpam em `astro:before-swap` e marcam `data-croquis="pronto"` no `<html>` para os testes.
 
 ## Armadilhas conhecidas
 - **Rolagem ao atualizar:** o navegador restaura a rolagem com o layout sem JS (todos os looks em grade, página muito mais alta). Quando o provador empilha os looks, a página encolhe. Por isso `src/scripts/croquis/index.ts` reaplica `history.state.scrollY` (salvo pelo ClientRouter) na primeira montagem, só em `reload` e `back_forward`.
 - **Rolagem restaurada nos testes:** reabrir a mesma URL na mesma aba do Playwright restaura a rolagem anterior. Para testar vários tamanhos de tela, abra uma aba nova (`context.newPage()`).
+- **Menu preso só em tela larga e alta:** no celular em pé (`max-width: 767px`) e em tela baixa (`max-height: 500px`, celular deitado) o menu rola junto (`Navegacao.astro`), senão menu e abas cobriam um quarto da tela. `abas.ts` usa a mesma media query para medir `--altura-menu`: mude as duas juntas.
+- **Toque sintético nos testes:** no Chromium, o primeiro toque depois de um arraste feito com `Input.dispatchTouchEvent` (CDP) é engolido, até numa página vazia. Não é bug do site: nos testes, use eventos de ponteiro sintéticos (como `arrastar` no `croquis.spec.ts`) ou dê um toque de descarte.
 - **Bash do Windows:**
   - Heredoc com `\\` vira `\`. Para arquivos com barras invertidas, use a ferramenta Write.
   - Use `MSYS_NO_PATHCONV=1` quando um argumento começar com `/`.

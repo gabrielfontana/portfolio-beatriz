@@ -539,6 +539,24 @@ test('estudos no celular: ao seguir as anotações, a prancha aproximada e os bo
   expect(botao.y + botao.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 });
 
+test('estudos no computador: com o topo da prancha escondido atrás do menu, "Começar" traz a prancha e os botões à vista', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'menu e abas presos no topo');
+  for (const tela of [{ width: 1366, height: 768 }, { width: 1366, height: 650 }]) {
+    await page.setViewportSize(tela); // 650: notebook de 768 px com a barra do navegador
+    await abrir(page, { reduzido: true });
+    // o topo da prancha fica 40 px abaixo do topo da tela: atrás do menu e das abas
+    await page.locator('[data-estudo][data-atual]').evaluate((e) => window.scrollTo(0, window.scrollY + e.getBoundingClientRect().top - 40));
+    for (let k = 0; k < 2; k++) {
+      await page.locator('[data-estudo][data-atual] [data-proxima]').click();
+      const abas = (await page.locator('.abas').boundingBox())!;
+      const quadro = (await page.locator('[data-estudo][data-atual] [data-quadro]').boundingBox())!;
+      const botao = (await page.locator('[data-estudo][data-atual] [data-proxima]').boundingBox())!;
+      expect(quadro.y, `${tela.height}: prancha abaixo das abas`).toBeGreaterThanOrEqual(abas.y + abas.height - 2);
+      expect(botao.y + botao.height, `${tela.height}: botão na tela`).toBeLessThanOrEqual(tela.height);
+    }
+  }
+});
+
 test('visualizador no celular: arrastar troca de folha; segurar liga a lupa', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'gestos de toque');
   await abrir(page);
@@ -556,6 +574,82 @@ test('visualizador no celular: arrastar troca de folha; segurar liga a lupa', as
     [caixa.x + caixa.width / 2, caixa.y + caixa.height / 2],
   );
   await expect(page.locator('#visualizador [data-lupa]')).toHaveClass(/ativa/);
+});
+
+test('visualizador no celular: segurando perto do topo, a lupa passa para baixo do dedo e não sai da tela', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'gestos de toque');
+  await page.setViewportSize({ width: 844, height: 390 }); // celular deitado: a folha encosta no topo
+  await abrir(page);
+  await abrirGrupo(page, '#anos-70', isMobile);
+  await esperarVoo(page);
+  const palco = page.locator('#visualizador [data-palco]');
+  const lupa = page.locator('#visualizador [data-lupa]');
+  const caixa = (await page.locator('#visualizador [data-folha]').boundingBox())!;
+  const segurar = (x: number, y: number, id: number) =>
+    palco.evaluate((el, [x, y, id]) => el.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', clientX: x, clientY: y, bubbles: true, pointerId: id })), [x, y, id]);
+  const soltar = (x: number, y: number, id: number) =>
+    palco.evaluate((el, [x, y, id]) => el.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', clientX: x, clientY: y, bubbles: true, pointerId: id })), [x, y, id]);
+  await segurar(caixa.x + caixa.width / 2, caixa.y + 15, 5);
+  await expect(lupa).toHaveClass(/ativa/);
+  await expect(lupa).toHaveClass(/abaixo/);
+  expect((await lupa.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  await soltar(caixa.x + caixa.width / 2, caixa.y + 15, 5);
+  await expect(lupa).not.toHaveClass(/ativa/);
+});
+
+test('visualizador: aberto, a página de trás não rola (nem com a rodinha do mouse); fechado, volta a rolar', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'rodinha do mouse');
+  await abrir(page);
+  await abrirGrupo(page, '#anos-70', isMobile);
+  await esperarVoo(page);
+  const antes = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(40, 300); // fora da folha, sobre a página desfocada
+  await page.mouse.wheel(0, 700);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.scrollY)).toBe(antes);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#visualizador')).toHaveJSProperty('open', false);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(antes);
+});
+
+test('visualizador: a folha já abre no tamanho e no lugar finais (as miniaturas não a empurram ao carregar)', async ({ page, isMobile }) => {
+  await abrir(page);
+  // mede a mesa no instante do showModal (é o que o voo de abertura usa)
+  await page.evaluate(() => {
+    const original = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function () {
+      original.call(this);
+      const r = this.querySelector('[data-mesa]')!.getBoundingClientRect();
+      (window as unknown as { mesaAoAbrir: number[] }).mesaAoAbrir = [r.top, r.width];
+    };
+  });
+  await abrirGrupo(page, '#anos-70', isMobile);
+  await esperarVoo(page);
+  const [topo, largura] = await page.evaluate(() => (window as unknown as { mesaAoAbrir: number[] }).mesaAoAbrir);
+  const agora = (await page.locator('#visualizador [data-mesa]').boundingBox())!;
+  expect(Math.abs(agora.y - topo)).toBeLessThan(1);
+  expect(Math.abs(agora.width - largura)).toBeLessThan(1);
+});
+
+test('visualizador em tela baixa: a folha inteira cabe entre o topo e as miniaturas', async ({ page, isMobile }) => {
+  // notebook com a barra do navegador (área útil baixa) e celular deitado
+  await page.setViewportSize(isMobile ? { width: 844, height: 390 } : { width: 1280, height: 600 });
+  await abrir(page, { reduzido: true });
+  for (const seletor of ['#anos-70', '[data-ao-vivo] [data-abrir="0"]']) {
+    if (seletor.startsWith('#')) await abrirGrupo(page, seletor, isMobile);
+    else {
+      await page.locator(seletor).first().scrollIntoViewIfNeeded();
+      await tocar(page, page.locator(seletor).first(), isMobile);
+      await expect(page.locator('#visualizador')).toHaveJSProperty('open', true);
+    }
+    const folha = (await page.locator('#visualizador [data-folha]').boundingBox())!;
+    const palco = (await page.locator('#visualizador [data-palco]').boundingBox())!;
+    expect(folha.y, seletor).toBeGreaterThanOrEqual(palco.y - 1);
+    expect(folha.y + folha.height, seletor).toBeLessThanOrEqual(palco.y + palco.height + 1);
+    await page.locator('#visualizador [data-fechar]').click();
+    await expect(page.locator('#visualizador')).toHaveJSProperty('open', false);
+  }
 });
 
 test('visualizador no desktop: a lupa segue o mouse e fica por cima da folha', async ({ page, isMobile }) => {

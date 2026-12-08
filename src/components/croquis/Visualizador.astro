@@ -46,6 +46,11 @@
     background: transparent; color: var(--tinta); overflow: hidden;
   }
   .visor::backdrop { background: transparent; }
+  /* Aberto (modal), a página de trás não rola: nem com a rodinha do mouse nem com o dedo fora da folha.
+     Senão, ao fechar, a folha voava para um lugar que já tinha saído da tela. No voo de volta ele deixa
+     de ser modal e a página volta a rolar na hora. A calha guarda o lugar da barra de rolagem que some:
+     a página de trás não pula para o lado (só aqui: fora disso, sem barra visível, ela sobrava). */
+  :global(html:has(#visualizador:modal)) { overflow: hidden; scrollbar-gutter: stable; }
   /* No voo de volta ele deixa de ser modal (sai da camada do topo): fica fixo por cima de tudo, mas os
      cliques passam para a página, que já pode abrir outro croqui. */
   .visor.visor--saindo { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
@@ -62,12 +67,15 @@
   .visor__botao { padding: 0.4rem 0.9rem; font-size: 0.85rem; font-weight: 700; }
   .visor__botao:hover { background: var(--bordo); color: var(--papel); }
 
-  .visor__palco { position: relative; display: grid; place-items: center; overflow: hidden; touch-action: none; }
+  /* O palco é um contêiner (cqh = altura do palco): a folha nunca passa da altura que sobra entre o topo
+     e a base. Em telas baixas (notebook com a barra do navegador), 68dvh passava disso e a folha era
+     cortada embaixo, atrás das miniaturas. */
+  .visor__palco { position: relative; display: grid; place-items: center; overflow: hidden; touch-action: none; container-type: size; }
   /* largura pela proporção da folha (com teto de altura e de largura): a folha preenche a mesa sem faixas */
-  .visor__mesa { position: relative; width: min(80vw, calc(68dvh * var(--ar, 0.707))); aspect-ratio: var(--ar, 0.707); }
+  .visor__palco { --mesa-w: min(80vw, calc(68dvh * var(--ar, 0.707)), calc(90cqh * var(--ar, 0.707))); }
+  .visor__mesa { position: relative; width: var(--mesa-w); aspect-ratio: var(--ar, 0.707); }
   @media (max-width: 767px) {
-    .visor__mesa { width: min(84vw, calc(62dvh * var(--ar, 0.707))); }
-    .visor__palco { --mesa-w: min(84vw, calc(62dvh * var(--ar, 0.707))); }
+    .visor__palco { --mesa-w: min(84vw, calc(62dvh * var(--ar, 0.707)), calc(90cqh * var(--ar, 0.707))); }
   }
   .visor__folha { position: absolute; inset: 0; z-index: 2; background: #fff; box-shadow: 0 30px 80px #0000002e, 0 4px 12px #0000001f; }
   .visor__folha img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
@@ -84,8 +92,7 @@
   .visor__proxima:hover, .visor__proxima:focus-visible { transform: translateX(23%) rotate(5deg) scale(0.95); }
   .visor__proxima img { width: 100%; height: 100%; object-fit: contain; display: block; }
   /* Seta de avançar: presa no palco, à direita da folha que espia (a largura da mesa vem da proporção
-     da folha, em --ar no palco). Nunca passa da borda da tela. */
-  .visor__palco { --mesa-w: min(80vw, calc(68dvh * var(--ar, 0.707))); }
+     da folha, em --ar no palco, e vem de --mesa-w). Nunca passa da borda da tela. */
   .visor__seta {
     position: absolute; z-index: 5; top: 50%; translate: 0 -50%;
     left: min(calc(50% + var(--mesa-w) * 0.67 + 1.25rem), calc(100% - 44px - 0.75rem));
@@ -111,7 +118,7 @@
   .visor__miniaturas[hidden] { display: none; }
   .visor__miniaturas :global(button) { width: 48px; padding: 0; border-color: transparent; background: #fff; box-shadow: 0 2px 6px #0002; transition: transform 0.2s, border-color 0.2s; }
   .visor__miniaturas :global(button[aria-current="true"]) { border-color: var(--tinta); transform: translateY(-5px); }
-  .visor__miniaturas :global(img) { width: 100%; display: block; }
+  .visor__miniaturas :global(img) { width: 100%; height: auto; display: block; }
   .visor__corte { display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; font-weight: 700; }
   .visor__corte[hidden] { display: none; }
   .visor__corte input { width: min(320px, 55vw); accent-color: var(--tinta); }
@@ -121,8 +128,19 @@
     .visor__dica--mouse { display: none; }
     .visor__dica--toque { display: inline; }
     .visor__lupa { width: 160px; height: 160px; translate: -50% -130%; }
+    .visor__lupa.abaixo { translate: -50% 30%; }
   }
   @media (max-width: 767px) {
     .visor__proxima { transform: translateX(9%) rotate(3deg) scale(0.95); }
+  }
+  /* Tela baixa (celular deitado): topo e base mais finos, miniaturas e régua numa linha, sem a dica,
+     para sobrar altura para a folha. */
+  @media (max-height: 520px) {
+    .visor__topo { padding-block: 0.35rem; }
+    .visor__base { grid-auto-flow: column; justify-content: center; align-items: center; gap: 1.25rem; padding-block: 0.35rem 0.6rem; }
+    .visor__dica { display: none; }
+    .visor__miniaturas :global(button) { width: 34px; }
+    .visor__miniaturas :global(button[aria-current="true"]) { transform: translateY(-3px); }
+    .visor__corte input { width: min(220px, 30vw); }
   }
 </style>

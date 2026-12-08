@@ -53,10 +53,12 @@ const { estudos } = Astro.props;
 
 <style>
   .estudos { display: grid; gap: 3rem; }
-  .estudo { display: grid; gap: 1.25rem; justify-items: center; }
-  /* A largura vem da proporção (com teto de altura): o zoom em % cai sempre sobre a anotação. */
+  /* ao aproximar, a prancha que saiu da tela volta logo abaixo do menu e das abas (presos no topo) */
+  .estudo { display: grid; gap: 1.25rem; justify-items: center; scroll-margin-top: calc(var(--altura-menu, 3.3rem) + 3.5rem); }
+  /* A largura vem da proporção (com teto de altura): o zoom em % cai sempre sobre a anotação.
+     O teto também deixa caber, abaixo do menu e das abas, a prancha e os botões (notebooks baixos). */
   .estudo__quadro {
-    position: relative; width: min(100%, calc(min(78vh, 760px) * var(--ar)));
+    position: relative; width: min(100%, calc(min(78vh, 760px, 100svh - var(--altura-menu, 3.3rem) - 9rem) * var(--ar)));
     aspect-ratio: var(--ar); overflow: hidden; background: #fff; box-shadow: 0 2px 10px #0000001a;
   }
   .estudo__camada { position: absolute; inset: 0; transform-origin: 0 0; transition: transform 0.7s cubic-bezier(0.3, 0.8, 0.2, 1); }
@@ -79,7 +81,6 @@ const { estudos } = Astro.props;
 
   @media (max-width: 767px) {
     .estudo__quadro { width: min(100%, calc(52svh * var(--ar))); }
-    .estudo { scroll-margin-top: calc(var(--altura-menu, 3.3rem) + 3.5rem); }
   }
   @media (prefers-reduced-motion: reduce) {
     .estudo__camada { transition: none; }
