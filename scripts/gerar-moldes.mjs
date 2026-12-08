@@ -33,10 +33,73 @@ function acharOriginal(pasta, prefixo) {
   return nome ? join(pasta, nome) : null;
 }
 
-async function gerarImagem(original, destino) {
-  const limpa = await sharp(original)
+/** Margem branca deixada em volta do desenho do croqui (fração do lado maior). */
+const MARGEM_CROQUI = 0.05;
+/** Proporção mínima (largura / altura) da folha do croqui, a mesma das fotos: uma figura só, estreita,
+ *  ganha branco dos lados em vez de virar uma tira em que o desenho encosta nas bordas. */
+const PROPORCAO_MINIMA = 3 / 4;
+/** Pixel que conta como desenho: algum canal bem abaixo do branco do papel. */
+const TINTA = 215;
+/** Largura de medida (a caixa é medida numa cópia pequena e aplicada no original). */
+const MEDIDA = 600;
+
+/**
+ * Faixas de uma direção (colunas ou linhas) que têm desenho: precisam de tinta em mais de 1% da outra
+ * direção (uma sombra clara ou a linha de uma moldura não conta), e faixas finas (moldura) caem fora.
+ */
+function faixaDoDesenho(contagem, outra) {
+  const tem = contagem.map((c) => c > outra * 0.01);
+  const fina = Math.max(2, Math.round(contagem.length * 0.012));
+  const faixas = [];
+  for (let k = 0; k < tem.length; ) {
+    if (!tem[k]) { k++; continue; }
+    let f = k;
+    while (f < tem.length && tem[f]) f++;
+    if (f - k > fina) faixas.push([k, f]);
+    k = f;
+  }
+  return faixas.length ? [faixas[0][0], faixas.at(-1)[1]] : [0, contagem.length];
+}
+
+/**
+ * Croquis: o branco em volta do desenho sai, com uma margem pequena de volta. Senão um desenho deitado
+ * numa folha em pé (a jaqueta) ficava pequeno, perdido no branco. A caixa é medida à mão, e não com o
+ * trim do sharp: ele parava na moldura fina de um croqui e na sombra clara ao lado de outro (a figura
+ * ficava torta, encostada num lado).
+ */
+async function semBrancoEmVolta(buffer) {
+  const { width: W, height: H } = await sharp(buffer).metadata();
+  const { data, info } = await sharp(buffer).resize({ width: MEDIDA }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const w = info.width, h = info.height, ch = info.channels;
+  const colunas = new Array(w).fill(0), linhas = new Array(h).fill(0);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * ch;
+      if (Math.min(data[i], data[i + 1], data[i + 2]) < TINTA) { colunas[x]++; linhas[y]++; }
+    }
+  const [x0, x1] = faixaDoDesenho(colunas, h);
+  const [y0, y1] = faixaDoDesenho(linhas, w);
+  const e = W / w;
+  const caixa = { left: Math.floor(x0 * e), top: Math.floor(y0 * e), width: Math.ceil((x1 - x0) * e), height: Math.ceil((y1 - y0) * e) };
+  caixa.width = Math.min(caixa.width, W - caixa.left);
+  caixa.height = Math.min(caixa.height, H - caixa.top);
+  const recorte = await sharp(buffer).extract(caixa).toBuffer();
+  const m = Math.round(Math.max(caixa.width, caixa.height) * MARGEM_CROQUI);
+  const altura = caixa.height + 2 * m;
+  const sobra = Math.max(0, Math.round(altura * PROPORCAO_MINIMA) - (caixa.width + 2 * m));
+  const esq = m + Math.floor(sobra / 2);
+  const dir = m + Math.ceil(sobra / 2);
+  return sharp(recorte).extend({ top: m, bottom: m, left: esq, right: dir, background: '#ffffff' }).toBuffer();
+}
+
+async function gerarImagem(original, destino, { recortar = false } = {}) {
+  // buffers intermediários: no sharp, trim/extend e resize na mesma cadeia rodam fora de ordem
+  let limpa = await sharp(original)
     .rotate() // aplica a orientação do EXIF (fotos de celular)
     .flatten({ background: '#ffffff' })
+    .toBuffer();
+  if (recortar) limpa = await semBrancoEmVolta(limpa);
+  limpa = await sharp(limpa)
     .resize({ width: LADO_MAXIMO, height: LADO_MAXIMO, fit: 'inside', withoutEnlargement: true })
     .toBuffer();
   writeFileSync(destino, await (await comMarca(limpa)).jpeg(JPEG).toBuffer());
@@ -133,7 +196,7 @@ export async function gerarMolde(pasta) {
   }
   const croqui = acharOriginal(pasta, 'original-croqui');
   if (croqui) {
-    await gerarImagem(croqui, join(pasta, 'croqui.jpg'));
+    await gerarImagem(croqui, join(pasta, 'croqui.jpg'), { recortar: true });
     n++;
   }
   for (let i = 1; ; i++) {

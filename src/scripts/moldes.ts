@@ -2,8 +2,14 @@
 // (as linhas de corte são traçadas por cima das do PDF) e volta. No desenho, passar o mouse numa
 // peça destaca a peça e mostra o nome; clicar ou tocar fixa o destaque. O rolo de tecido
 // ([data-tecido]) nasce enrolado e desenrola o nome do tecido a cada clique (aria-expanded).
+// Croqui, PDF do molde e fotos ([data-ampliar]) abrem no visualizador dos croquis, cada imagem sozinha
+// (o molde é bem maior que as fotos: passar de um para o outro ficava estranho). As imagens vêm de
+// data-folhas no article; sem script, ou sem o visualizador na página, o link abre a imagem.
 // Roda em todo astro:page-load (ClientRouter), limpa em astro:before-swap e marca
 // data-moldes="pronto" no <html> para os testes. Com movimento reduzido, a troca é direta.
+
+import { abrirVisualizador } from './croquis/visualizador';
+import type { FolhaVisor } from './croquis/comum';
 
 type Limpeza = () => void;
 let limpezas: Limpeza[] = [];
@@ -18,6 +24,7 @@ function limpar() {
 
 function montar(molde: HTMLElement): Limpeza {
   const botao = molde.querySelector<HTMLButtonElement>('[data-molde-trocar]')!;
+  const ampliar = molde.querySelector<HTMLAnchorElement>('[data-ampliar]');
   const legenda = molde.querySelector<HTMLElement>('[data-molde-peca]')!;
   const pecas = Array.from(molde.querySelectorAll<SVGGElement>('[data-peca]'));
   let fixa: number | null = null;
@@ -37,7 +44,9 @@ function montar(molde: HTMLElement): Limpeza {
     const animado = molde.dataset.modo !== 'animado';
     molde.dataset.modo = animado ? 'animado' : 'pdf';
     botao.setAttribute('aria-pressed', String(animado));
-    botao.textContent = animado ? 'Ver o PDF original' : 'Ver o molde animado';
+    botao.textContent = animado ? 'Original' : 'Animar';
+    // animado, o PDF fica por baixo do desenho: não amplia nem recebe o foco
+    if (ampliar) ampliar.tabIndex = animado ? -1 : 0;
     fixa = null;
     mostrar(null);
     molde.classList.remove('molde--desenhar');
@@ -66,6 +75,7 @@ function montar(molde: HTMLElement): Limpeza {
   return () => {
     ouvintes.forEach(([alvo, tipo, fn]) => alvo.removeEventListener(tipo, fn));
     botao.hidden = true;
+    ampliar?.removeAttribute('tabindex');
   };
 }
 
@@ -79,11 +89,32 @@ function montarTecido(botao: HTMLButtonElement): Limpeza {
   };
 }
 
+/** Croqui, molde e fotos de cada peça abrem ampliados no visualizador, um de cada vez. */
+function montarAmpliar(projeto: HTMLElement): Limpeza {
+  const folhas = JSON.parse(projeto.dataset.folhas ?? '[]') as FolhaVisor[];
+  const aoClicar = (e: Event) => {
+    const ev = e as MouseEvent;
+    const link = (ev.target as HTMLElement).closest<HTMLAnchorElement>('[data-ampliar]');
+    // Ctrl/Cmd + clique abre a imagem numa aba, como qualquer link
+    if (!link || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button !== 0) return;
+    // animado, o PDF está escondido por baixo do desenho: nem amplia nem segue o link
+    if (link.closest<HTMLElement>('[data-molde]')?.dataset.modo === 'animado') {
+      ev.preventDefault();
+      return;
+    }
+    const folha = folhas[Number(link.dataset.ampliar)];
+    if (folha && abrirVisualizador([folha], 0, link)) ev.preventDefault();
+  };
+  projeto.addEventListener('click', aoClicar);
+  return () => projeto.removeEventListener('click', aoClicar);
+}
+
 function iniciar() {
   limpar();
   const moldes = Array.from(document.querySelectorAll<HTMLElement>('[data-molde]'));
   if (!moldes.length) return;
   limpezas = moldes.map(montar);
+  document.querySelectorAll<HTMLElement>('[data-projeto][data-folhas]').forEach((p) => limpezas.push(montarAmpliar(p)));
   document.querySelectorAll<HTMLButtonElement>('[data-tecido]').forEach((b) => limpezas.push(montarTecido(b)));
   document.documentElement.dataset.moldes = 'pronto';
 }

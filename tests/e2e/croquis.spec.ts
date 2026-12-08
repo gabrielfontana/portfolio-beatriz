@@ -576,6 +576,49 @@ test('visualizador no celular: arrastar troca de folha; segurar liga a lupa', as
   await expect(page.locator('#visualizador [data-lupa]')).toHaveClass(/ativa/);
 });
 
+test('visualizador no celular: segurar o dedo liga a lupa sem abrir o menu da imagem do navegador', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'gestos de toque');
+  await abrir(page);
+  await abrirGrupo(page, '#anos-70', isMobile);
+  await esperarVoo(page);
+  const lupa = page.locator('#visualizador [data-lupa]');
+  const caixa = (await page.locator('#visualizador [data-folha]').boundingBox())!;
+  const x = caixa.x + caixa.width / 2;
+  const y = caixa.y + caixa.height / 2;
+  // toque de verdade (CDP), segurado bem mais que o tempo do menu do celular (~0,5 s)
+  const cdp = await page.context().newCDPSession(page);
+  await page.evaluate(() => {
+    (window as unknown as { menus: boolean[] }).menus = [];
+    document.addEventListener('contextmenu', (e) => (window as unknown as { menus: boolean[] }).menus.push(e.defaultPrevented));
+  });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  await page.waitForTimeout(1000);
+  await expect(lupa).toHaveClass(/ativa/);
+  // o menu da imagem é barrado (no celular ele também cancelava o toque e apagava a lupa)
+  const ev = await page.locator('#visualizador [data-cor]').evaluate((img) => {
+    const e = new PointerEvent('contextmenu', { pointerType: 'touch', bubbles: true, cancelable: true });
+    img.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  expect(ev).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { menus: boolean[] }).menus.every((p) => p))).toBe(true);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(lupa).not.toHaveClass(/ativa/);
+});
+
+test('visualizador no computador: o botão direito do mouse continua abrindo o menu normal', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse');
+  await abrir(page);
+  await abrirGrupo(page, '#anos-70', isMobile);
+  await esperarVoo(page);
+  const barrado = await page.locator('#visualizador [data-cor]').evaluate((img) => {
+    const e = new PointerEvent('contextmenu', { pointerType: 'mouse', bubbles: true, cancelable: true });
+    img.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  expect(barrado).toBe(false);
+});
+
 test('visualizador no celular: segurando perto do topo, a lupa passa para baixo do dedo e não sai da tela', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'gestos de toque');
   await page.setViewportSize({ width: 844, height: 390 }); // celular deitado: a folha encosta no topo

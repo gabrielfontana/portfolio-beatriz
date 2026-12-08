@@ -20,7 +20,7 @@ O menu leva a cada uma dessas partes.
 ## Moldes
 Cada peça é uma pasta em `src/content/moldes/` (ex.: `vestido-festa/`), com:
 - `molde.pdf`: o molde exportado do molde.me (**obrigatório**). É o que aparece primeiro no site, do jeito que foi feito, com o logo do molde.me.
-- `molde.dxf`: o mesmo molde em DXF (**obrigatório**). O botão "Ver o molde animado" troca o PDF por um desenho feito a partir dele, que se traça por cima do PDF e deixa clicar nas peças. Os dois precisam ser do mesmo molde. O DXF e o PDF **não** são publicados para download.
+- `molde.dxf`: o mesmo molde em DXF (**obrigatório**). O botão "Animar" troca o PDF por um desenho feito a partir dele, que se traça por cima do PDF e deixa clicar nas peças. Os dois precisam ser do mesmo molde. O DXF e o PDF **não** são publicados para download.
 - `original-croqui.jpg` e `original-foto-1.jpg`, `original-foto-2.jpg`...: croqui e fotos da peça pronta, como vieram. **Nunca são alterados.**
 - `index.md`: o que a peça é (`titulo`, sem o nome do modelo), ordem, tecido (só aparece no site quando a peça tem croqui ou foto, num rolinho de tecido embaixo das fotos da peça pronta, que se desenrola ao clicar) e os textos alternativos. Croqui e fotos são opcionais: sem eles, a peça aparece só com o molde.
 
@@ -39,7 +39,7 @@ resultado:
 ---
 ```
 
-Depois de pôr ou trocar o molde, o croqui ou as fotos, rode `npm run moldes`: ele gera `molde.jpg` (a página do PDF), `croqui.jpg` e `foto-N.jpg`, no tamanho certo, giradas pelo celular e com a marca d'água.
+Depois de pôr ou trocar o molde, o croqui ou as fotos, rode `npm run moldes`: ele gera `molde.jpg` (a página do PDF), `croqui.jpg` e `foto-N.jpg`, no tamanho certo, giradas pelo celular e com a marca d'água. No croqui, o branco em volta do desenho é cortado (fica só uma margem), para o desenho aparecer grande.
 
 ## Sobre, currículo e contatos
 - Nome, cargo, cidade, texto de abertura (abaixo do `---`) e habilidades: `src/content/sobre/sobre.md`.

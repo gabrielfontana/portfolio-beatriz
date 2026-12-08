@@ -1,6 +1,6 @@
 ---
 // O molde aparece primeiro como foi feito: a página do PDF exportado do molde.me (molde.jpg, gerada
-// pelo npm run moldes no mesmo enquadramento do desenho). "Ver o molde animado" troca o PDF pelo
+// pelo npm run moldes no mesmo enquadramento do desenho). "Animar" troca o PDF pelo
 // desenho feito a partir do DXF: as linhas de corte são traçadas por cima das do PDF, que some
 // por baixo, e as peças ficam clicáveis (src/scripts/moldes.ts). Sem script, fica só o PDF.
 // O desenho leva por cima a mesma marca d'água das imagens do site (src/lib/marca.ts).
@@ -15,8 +15,11 @@ interface Props {
   molde: Molde;
   titulo: string;
   pdf: ImageMetadata;
+  /** Imagem grande do PDF e a posição dela no visualizador da peça (clicar no PDF amplia). */
+  ampliar: string;
+  indice: number;
 }
-const { molde, titulo, pdf } = Astro.props;
+const { molde, titulo, pdf, ampliar, indice } = Astro.props;
 const { largura, altura, pecas } = molde;
 // Unidade de traço: o desenho ocupa ~700 px de largura numa tela de computador.
 const u = largura / 700;
@@ -30,13 +33,15 @@ const marca = svgMarca(largura, altura, site.nomeCompleto);
 <figure class="molde" data-molde data-modo="pdf">
   <div class="molde__mesa">
     <div class="molde__folha">
-      <Image
-        class="molde__pdf"
-        src={pdf}
-        alt={`Molde original em PDF, feito no molde.me: ${titulo}, com ${pecas.length} peças (${lista}), linhas de corte e de costura e o fio do tecido.`}
-        widths={[800, 1400, 2000]}
-        sizes="(min-width: 960px) 55vw, 92vw"
-      />
+      <a class="molde__ampliar" href={ampliar} data-ampliar={indice} aria-label={`Ampliar o molde: ${titulo}`}>
+        <Image
+          class="molde__pdf"
+          src={pdf}
+          alt={`Molde original em PDF, feito no molde.me: ${titulo}, com ${pecas.length} peças (${lista}), linhas de corte e de costura e o fio do tecido.`}
+          widths={[800, 1400, 2000]}
+          sizes="(min-width: 960px) 55vw, 92vw"
+        />
+      </a>
       <svg
         class="molde__svg"
         viewBox={`0 0 ${largura} ${altura}`}
@@ -69,7 +74,7 @@ const marca = svgMarca(largura, altura, site.nomeCompleto);
   </div>
   <figcaption class="molde__rodape">
     <p class="molde__origem">Molde feito no <LogoMoldeMe /></p>
-    <button type="button" class="botao molde__trocar" data-molde-trocar aria-pressed="false" hidden>Ver o molde animado</button>
+    <button type="button" class="botao molde__trocar" data-molde-trocar aria-pressed="false" hidden>Animar</button>
   </figcaption>
   <p class="molde__peca" data-molde-peca aria-live="polite"></p>
 </figure>
@@ -94,7 +99,11 @@ const marca = svgMarca(largura, altura, site.nomeCompleto);
   /* PDF e desenho no mesmo lugar e no mesmo enquadramento: as linhas novas caem sobre as do PDF */
   .molde__folha { position: relative; display: grid; }
   .molde__folha > :global(*) { grid-area: 1 / 1; width: 100%; height: auto; }
-  .molde__folha :global(.molde__pdf) { display: block; }
+  .molde__folha :global(.molde__pdf) { display: block; width: 100%; height: auto; }
+  /* no PDF, clicar amplia no visualizador; animado, quem recebe os cliques são as peças */
+  .molde__ampliar { display: block; cursor: zoom-in; }
+  .molde__ampliar:focus-visible { outline: 2px solid var(--bordo); outline-offset: 3px; }
+  .molde[data-modo='animado'] .molde__ampliar { pointer-events: none; cursor: default; }
   /* O desenho fica explicitamente por cima: enquanto a opacidade do PDF está em transição, o PDF vira
      um contexto de empilhamento e seria pintado POR CIMA de um SVG sem posição, escondendo o traçado. */
   .molde__folha :global(.molde__pdf) { position: relative; z-index: 0; }

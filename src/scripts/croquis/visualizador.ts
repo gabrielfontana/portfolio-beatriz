@@ -48,9 +48,14 @@ export type AoFechar = (indice: number) => boolean;
 
 let abrirAtual: ((folhas: FolhaVisor[], indice: number, origem?: HTMLElement, aoFechar?: AoFechar) => void) | null = null;
 
-/** Abre o visualizador com as folhas de um grupo, a partir do elemento tocado (para o voo). */
-export function abrirVisualizador(folhas: FolhaVisor[], indice: number, origem?: HTMLElement, aoFechar?: AoFechar) {
-  abrirAtual?.(folhas, indice, origem, aoFechar);
+/**
+ * Abre o visualizador com as folhas de um grupo, a partir do elemento tocado (para o voo).
+ * Devolve false se a página não tem visualizador (quem chamou segue o link, por exemplo).
+ */
+export function abrirVisualizador(folhas: FolhaVisor[], indice: number, origem?: HTMLElement, aoFechar?: AoFechar): boolean {
+  if (!abrirAtual) return false;
+  abrirAtual(folhas, indice, origem, aoFechar);
+  return true;
 }
 
 /** Inclinação acumulada da origem (giro da folha no mural + rotação da folha), em graus. */
@@ -145,14 +150,38 @@ export function iniciar(raiz: HTMLElement): Limpeza {
     return Promise.race([Promise.all(imgs.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, ESPERA_MAX))]);
   }
 
-  /** Transformação que põe a folha do visor por cima da origem (para o voo de ida e de volta). */
-  function sobreAOrigem(el: HTMLElement) {
+  /**
+   * Pose que põe a folha do visor por cima da origem (para o voo de ida e de volta): escala IGUAL nos
+   * dois eixos e um recorte (clip-path) do tamanho da origem. Escalar cada eixo por conta própria
+   * esticava a imagem quando a origem mostra a folha recortada (as fotos das peças prontas ficam num
+   * quadro 3:4, em object-fit: cover, e a foto inteira é bem mais estreita).
+   */
+  function sobreAOrigem(el: HTMLElement): { transform: string; clipPath: string } {
     const de = el.getBoundingClientRect();
     const para = folha.getBoundingClientRect();
     const dx = de.left + de.width / 2 - (para.left + para.width / 2);
     const dy = de.top + de.height / 2 - (para.top + para.height / 2);
-    return `translate(${dx}px, ${dy}px) rotate(${anguloDe(el)}deg) scale(${de.width / para.width}, ${de.height / para.height})`;
+    // como o cover: a folha escalada cobre a origem, e o que sobra sai no recorte
+    const s = Math.max(de.width / para.width, de.height / para.height);
+    const sobraX = Math.max(0, para.width - de.width / s);
+    const sobraY = Math.max(0, para.height - de.height / s);
+    // o recorte segue o object-position da imagem da origem (as fotos mostram mais o alto: 50% 30%)
+    const img = el.querySelector('img');
+    const [px, py] = (img ? getComputedStyle(img).objectPosition : '50% 50%')
+      .split(' ')
+      .map((v) => (v.endsWith('%') ? parseFloat(v) / 100 : 0.5));
+    const corte = `inset(${sobraY * (py ?? 0.5)}px ${sobraX * (1 - (px ?? 0.5))}px ${sobraY * (1 - (py ?? 0.5))}px ${sobraX * (px ?? 0.5)}px)`;
+    // o centro da origem é o centro da parte visível da folha recortada
+    const cx = (sobraX * (px ?? 0.5) - sobraX * (1 - (px ?? 0.5))) / 2;
+    const cy = (sobraY * (py ?? 0.5) - sobraY * (1 - (py ?? 0.5))) / 2;
+    const ang = anguloDe(el);
+    return {
+      transform: `translate(${dx}px, ${dy}px) rotate(${ang}deg) scale(${s}) translate(${-cx}px, ${-cy}px)`,
+      clipPath: corte,
+    };
   }
+  /** Sem recorte (a sombra da folha fica fora da caixa: o inset negativo não a corta). */
+  const SEM_CORTE = 'inset(-120px)';
 
   let fechando = false;
   /** Voo de volta em andamento e o fim do fechamento: abrir outro croqui nesse meio-tempo encerra o voo na hora. */
@@ -205,9 +234,10 @@ export function iniciar(raiz: HTMLElement): Limpeza {
     if (reduzido() || !origem) return;
     folha.animate(
       [
-        { transform: sobreAOrigem(origem), boxShadow: '0 2px 6px #0003' },
-        { transform: 'translateY(-2%) rotate(-1.2deg) scale(1.025)', offset: 0.7 },
-        { transform: 'none' },
+        { ...sobreAOrigem(origem), boxShadow: '0 2px 6px #0003' },
+        // o recorte abre junto com o voo (a parte escondida da foto vai aparecendo, sem salto)
+        { transform: 'translateY(-2%) rotate(-1.2deg) scale(1.025)', clipPath: 'inset(0px)', offset: 0.7 },
+        { transform: 'none', clipPath: SEM_CORTE },
       ],
       { duration: VOO_MS, easing: TRAZER },
     );
@@ -250,7 +280,11 @@ export function iniciar(raiz: HTMLElement): Limpeza {
       fundo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FECHAR_MS * 0.7, delay: FECHAR_MS * 0.25, fill: 'forwards' });
       // Sem como pôr a folha na origem (fichas do desenho ao vivo), ela esmaece em vez de voar.
       const volta = mesmaFolha
-        ? [{ transform: 'none' }, { transform: sobreAOrigem(origem), boxShadow: '0 2px 6px #0003' }]
+        ? [
+            { transform: 'none', clipPath: SEM_CORTE },
+            { clipPath: 'inset(0px)', offset: 0.3 },
+            { ...sobreAOrigem(origem), boxShadow: '0 2px 6px #0003' },
+          ]
         : [{ transform: 'none', opacity: 1 }, { transform: 'scale(.96)', opacity: 0 }];
       vooDeVolta = folha.animate(volta, { duration: FECHAR_MS, easing: GUARDAR, fill: 'forwards' });
       await vooDeVolta.finished.catch(() => {});
@@ -468,6 +502,12 @@ export function iniciar(raiz: HTMLElement): Limpeza {
     }),
     ouvir(palco, 'pointerleave', (e) => {
       if ((e as PointerEvent).pointerType === 'mouse') lupa.classList.remove('ativa');
+    }),
+    // Segurar o dedo é o gesto da lupa: sem isto o celular abria o menu da imagem ("abrir em nova
+    // guia", "copiar imagem"...) e cancelava o toque, apagando a lupa. Com o mouse, o botão direito
+    // continua normal.
+    ouvir(palco, 'contextmenu', (e) => {
+      if (toque || (e as PointerEvent).pointerType === 'touch') e.preventDefault();
     }),
   ];
 

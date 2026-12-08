@@ -71,6 +71,8 @@
      e a base. Em telas baixas (notebook com a barra do navegador), 68dvh passava disso e a folha era
      cortada embaixo, atrás das miniaturas. */
   .visor__palco { position: relative; display: grid; place-items: center; overflow: hidden; touch-action: none; container-type: size; }
+  /* no iPhone, segurar o dedo na imagem abre o menu dela (e seleciona): é o gesto da lupa */
+  .visor__palco { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   /* largura pela proporção da folha (com teto de altura e de largura): a folha preenche a mesa sem faixas */
   .visor__palco { --mesa-w: min(80vw, calc(68dvh * var(--ar, 0.707)), calc(90cqh * var(--ar, 0.707))); }
   .visor__mesa { position: relative; width: var(--mesa-w); aspect-ratio: var(--ar, 0.707); }
