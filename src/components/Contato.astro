@@ -20,6 +20,10 @@ const c = site.contatos;
         <span class="kicker">E-mail</span>
         <a href={`mailto:${c.email}`}>{c.email}</a>
       </li>
+      <li>
+        <span class="kicker">LinkedIn</span>
+        <a href={c.linkedin} target="_blank" rel="noopener" aria-label={`${site.nomeCompleto} no LinkedIn`}>{site.nomeCompleto}</a>
+      </li>
     </ul>
   </div>
 </footer>

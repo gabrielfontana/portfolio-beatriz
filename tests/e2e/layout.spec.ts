@@ -42,6 +42,10 @@ test('contato traz os contatos clicáveis', async ({ page }) => {
     'href',
     'mailto:beatriz.chiusi@outlook.com',
   );
+  await expect(contato.getByRole('link', { name: 'Beatriz Chiusi no LinkedIn' })).toHaveAttribute(
+    'href',
+    'https://linkedin.com/in/beatriz-chiusi-167479223',
+  );
   await expect(contato.getByText(/Instagram/)).toHaveCount(0);
   await expect(contato.getByText(/Direção criativa/)).toHaveCount(0);
 });

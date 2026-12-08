@@ -45,7 +45,7 @@ Depois de pôr ou trocar o molde, o croqui ou as fotos, rode `npm run moldes`: e
 - Nome, cargo, cidade, texto de abertura (abaixo do `---`) e habilidades: `src/content/sobre/sobre.md`.
 - Retrato: `src/content/sobre/retrato.jpg`.
 - CV em PDF: substitua `public/cv-beatriz.pdf`. A trajetória completa fica nele.
-- WhatsApp e e-mail: `src/data/site.json`.
+- WhatsApp, e-mail e LinkedIn: `src/data/site.json`.
 - Imagem de prévia de link (WhatsApp, redes): o primeiro look do Sketchbook.
 
 ## Trocar placeholders por fotos reais
