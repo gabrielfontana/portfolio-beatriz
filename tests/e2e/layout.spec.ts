@@ -3,11 +3,12 @@ import { test, expect } from '@playwright/test';
 test('navegação principal leva às seções da página', async ({ page }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Principal' });
-  await expect(nav.getByRole('link')).toHaveText(['Sobre', 'Croquis', 'Contato']);
+  await expect(nav.getByRole('link')).toHaveText(['Sobre', 'Moldes', 'Croquis', 'Contato']);
+  await expect(nav.getByRole('link', { name: 'Moldes' })).toHaveAttribute('href', '#moldes');
   await expect(nav.getByRole('link', { name: 'Sobre' })).toHaveAttribute('href', '#sobre');
   await expect(nav.getByRole('link', { name: 'Croquis' })).toHaveAttribute('href', '#croquis');
   await expect(nav.getByRole('link', { name: 'Contato' })).toHaveAttribute('href', '#contato');
-  for (const id of ['sobre', 'croquis', 'contato']) await expect(page.locator(`#${id}`)).toHaveCount(1);
+  for (const id of ['sobre', 'moldes', 'croquis', 'contato']) await expect(page.locator(`#${id}`)).toHaveCount(1);
 });
 
 test('o menu leva ao contato, no fim da página', async ({ page }) => {

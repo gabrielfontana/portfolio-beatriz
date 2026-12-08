@@ -1,0 +1,58 @@
+---
+// Rolo de tecido: um botão com o desenho de um rolo (ponta em espiral, o cilindro na diagonal e o pano
+// estendido). Ao clicar, o pano desenrola para a direita com o nome do tecido e a espiral gira; clicar
+// de novo enrola. O nome está sempre no rótulo do botão (leitores de tela não dependem da animação).
+// O estado fica em aria-expanded, posto pelo src/scripts/moldes.ts; sem script, o pano fica aberto.
+interface Props {
+  tecido: string;
+}
+const { tecido } = Astro.props;
+---
+<button type="button" class="tecido" data-tecido aria-label={`Tecido: ${tecido}`}>
+  <svg class="tecido__rolo" viewBox="0 0 64 40" aria-hidden="true">
+    <path class="tecido__lencol" d="M13 36H40L62 23H34.5" />
+    <path d="M8.1 19.4L22.1 10.4A9 9 0 0 1 31.9 25.6L17.9 34.6Z" />
+    <circle cx="13" cy="27" r="9" />
+    <path class="tecido__espiral" d="M14.5 27a1.5 1.5 0 0 0-3 0a3 3 0 0 0 6 0a4.5 4.5 0 0 0-9 0a6 6 0 0 0 12 0" />
+  </svg>
+  <span class="tecido__pano" aria-hidden="true"><span class="tecido__folha"><span>{tecido}</span></span></span>
+</button>
+
+<style>
+  .tecido {
+    position: relative; display: inline-flex; align-items: flex-end; padding: 0.2rem 0; border: 0; background: none;
+    color: var(--bordo); cursor: pointer;
+  }
+  .tecido:focus-visible { outline: 2px solid var(--bordo-claro); outline-offset: 3px; border-radius: 4px; }
+  .tecido__rolo { position: relative; z-index: 1; display: block; width: 2rem; height: 1.25rem; flex: none; overflow: visible; }
+  .tecido__rolo :is(path, circle) {
+    fill: var(--papel); stroke: var(--bordo); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .tecido__rolo .tecido__espiral { fill: none; transform-box: view-box; transform-origin: 13px 27px; }
+
+  /* Aberto, o pano pequeno do desenho dá lugar ao pano com o nome, que sai de trás do cilindro,
+     rente à base do desenho (y = 36 de 40), com a ponta inclinada como no ícone. */
+  .tecido[aria-expanded='true'] .tecido__lencol { opacity: 0; }
+  .tecido__pano {
+    position: absolute; left: 0.9rem; bottom: calc(0.2rem + 0.125rem - 1px); z-index: 0; white-space: nowrap;
+    clip-path: inset(-4px -1rem -4px 0);
+  }
+  .tecido__folha {
+    display: block; transform: skewX(-25deg); transform-origin: 0 100%;
+    padding: 0 0.7rem 0 1.3rem; border: 1.5px solid var(--bordo); border-left: 0; border-radius: 0 3px 3px 0;
+    background: repeating-linear-gradient(45deg, #6516000d 0 1.5px, transparent 1.5px 5px), var(--papel);
+  }
+  .tecido__folha > span {
+    display: block; transform: skewX(25deg);
+    font-family: var(--fonte-display); font-weight: 600; font-size: 0.8rem; line-height: 1.25rem; color: var(--bordo);
+  }
+  .tecido[aria-expanded='false'] .tecido__pano { clip-path: inset(-4px 100% -4px 0); }
+  .tecido[aria-expanded='true'] .tecido__espiral { rotate: 540deg; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tecido__pano { transition: clip-path 0.75s cubic-bezier(0.3, 0.7, 0.3, 1); }
+    .tecido__lencol { transition: opacity 0.2s; }
+    .tecido__rolo .tecido__espiral { transition: rotate 0.75s cubic-bezier(0.3, 0.7, 0.3, 1); }
+    .tecido[aria-expanded='false']:hover .tecido__espiral { rotate: 40deg; transition-duration: 0.3s; }
+  }
+</style>

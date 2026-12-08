@@ -75,4 +75,23 @@ const estudos = defineCollection({
     }),
 });
 
-export const collections = { sobre, croquis, desenhos, estudos };
+// Moldes: o topo da página, do croqui à peça pronta. Cada pasta tem o molde.dxf (exportado do
+// molde.me, lido no build por src/lib/molde.ts) e, se houver, o croqui e as fotos da peça pronta,
+// GERADOS pelo npm run moldes a partir dos original-*.* (marca d'água).
+const moldes = defineCollection({
+  loader: glob({ pattern: '*/index.md', base: './src/content/moldes' }),
+  schema: ({ image }) =>
+    z.object({
+      titulo: z.string(),
+      tipo: z.string().optional(), // ex.: "Vestido de festa godê com laço"
+      ordem: z.number().int(),
+      tecido: z.string().optional(),
+      texto: z.string().optional(),
+      croqui: z.object({ imagem: image(), alt: z.string().min(1, 'Descreva o croqui (texto alternativo)') }).optional(),
+      resultado: z
+        .array(z.object({ imagem: image(), alt: z.string().min(1, 'Descreva a foto (texto alternativo)'), legenda: z.string().optional() }))
+        .default([]),
+    }),
+});
+
+export const collections = { sobre, croquis, desenhos, estudos, moldes };

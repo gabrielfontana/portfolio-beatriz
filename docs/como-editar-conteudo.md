@@ -11,10 +11,35 @@ npm run dev      # abre em http://localhost:4321 e atualiza sozinho ao salvar
 ## Como o site está organizado
 O site é **uma página só** (`/`), lida de cima para baixo:
 1. **Sobre:** retrato, nome, um texto curto, habilidades e o botão do currículo.
-2. **Croquis:** o Sketchbook, os desenhos à mão e os estudos.
-3. **Contato:** WhatsApp e e-mail, fechando a página.
+2. **Moldes:** cada peça mostra o processo, do croqui ao molde e à peça pronta.
+3. **Croquis:** o Sketchbook, os desenhos à mão e os estudos.
+4. **Contato:** WhatsApp e e-mail, fechando a página.
 
 O menu leva a cada uma dessas partes.
+
+## Moldes
+Cada peça é uma pasta em `src/content/moldes/` (ex.: `vestido-festa/`), com:
+- `molde.pdf`: o molde exportado do molde.me (**obrigatório**). É o que aparece primeiro no site, do jeito que foi feito, com o logo do molde.me.
+- `molde.dxf`: o mesmo molde em DXF (**obrigatório**). O botão "Ver o molde animado" troca o PDF por um desenho feito a partir dele, que se traça por cima do PDF e deixa clicar nas peças. Os dois precisam ser do mesmo molde. O DXF e o PDF **não** são publicados para download.
+- `original-croqui.jpg` e `original-foto-1.jpg`, `original-foto-2.jpg`...: croqui e fotos da peça pronta, como vieram. **Nunca são alterados.**
+- `index.md`: o que a peça é (`titulo`, sem o nome do modelo), ordem, tecido (só aparece no site quando a peça tem croqui ou foto, num rolinho de tecido embaixo das fotos da peça pronta, que se desenrola ao clicar) e os textos alternativos. Croqui e fotos são opcionais: sem eles, a peça aparece só com o molde.
+
+```yaml
+---
+titulo: Vestido de festa godê com laço
+ordem: 1
+tecido: Crepe Amanda
+croqui:
+  imagem: ./croqui.jpg
+  alt: Croqui do vestido de festa, de frente e de costas...
+resultado:
+  - imagem: ./foto-1.jpg
+    alt: O vestido de festa pronto, de frente...
+    legenda: Frente
+---
+```
+
+Depois de pôr ou trocar o molde, o croqui ou as fotos, rode `npm run moldes`: ele gera `molde.jpg` (a página do PDF), `croqui.jpg` e `foto-N.jpg`, no tamanho certo, giradas pelo celular e com a marca d'água.
 
 ## Sobre, currículo e contatos
 - Nome, cargo, cidade, texto de abertura (abaixo do `---`) e habilidades: `src/content/sobre/sobre.md`.

@@ -1,0 +1,22 @@
+---
+// Logo do molde.me (o ícone é o SVG do site deles, molde.me; o nome segue as cores da marca),
+// para mostrar onde a Beatriz fez os moldes. Leva ao site do molde.me.
+---
+<a class="logo-moldeme" href="https://molde.me" target="_blank" rel="noopener noreferrer" aria-label="molde.me (abre em outra aba)">
+  <svg viewBox="0 0 28 31" width="22" height="24" aria-hidden="true">
+    <g fill="none" stroke="#7D5ABE" stroke-width="1.6" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M26.2064 22.3058V8.69398L14.091 1.86353L1.97559 8.69398V22.3058L14.091 29.1362L26.2064 22.3058Z" />
+      <path d="M1.97559 8.87369L4.91366 16.8635L14.0896 1.86353L22.2341 12.2759L26.2064 8.87369" />
+      <path d="M26.2061 22.5088L22.0222 12.0908L17.8984 23.6817L26.2061 22.5088Z" />
+      <path d="M22.0525 12.0908L4.88733 16.5395L18.1704 23.4906L13.981 29.1363L4.88733 16.5395L1.97559 22.3371" />
+    </g>
+  </svg>
+  <span class="logo-moldeme__nome"><span>molde</span><span class="logo-moldeme__me">.me</span></span>
+</a>
+
+<style>
+  .logo-moldeme { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; vertical-align: middle; }
+  .logo-moldeme__nome { font-family: var(--fonte-display); font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; color: #322941; }
+  .logo-moldeme__me { color: #7d5abe; }
+  .logo-moldeme:hover .logo-moldeme__nome { text-decoration: underline; text-underline-offset: 3px; }
+</style>

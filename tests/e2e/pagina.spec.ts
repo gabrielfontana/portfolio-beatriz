@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-test('a página segue a ordem sobre → croquis → contato', async ({ page }) => {
+test('a página segue a ordem sobre → moldes → croquis → contato', async ({ page }) => {
   await page.goto('/');
-  const ordem = await page.locator('#sobre, #croquis, #contato').evaluateAll((els) => els.map((el) => el.id));
-  expect(ordem).toEqual(['sobre', 'croquis', 'contato']);
+  const ordem = await page.locator('#sobre, #moldes, #croquis, #contato').evaluateAll((els) => els.map((el) => el.id));
+  expect(ordem).toEqual(['sobre', 'moldes', 'croquis', 'contato']);
 });
 
 test('o trecho do sobre apresenta a Beatriz com as habilidades', async ({ page }) => {

@@ -1,0 +1,145 @@
+---
+// O molde aparece primeiro como foi feito: a página do PDF exportado do molde.me (molde.jpg, gerada
+// pelo npm run moldes no mesmo enquadramento do desenho). "Ver o molde animado" troca o PDF pelo
+// desenho feito a partir do DXF: as linhas de corte são traçadas por cima das do PDF, que some
+// por baixo, e as peças ficam clicáveis (src/scripts/moldes.ts). Sem script, fica só o PDF.
+// O desenho leva por cima a mesma marca d'água das imagens do site (src/lib/marca.ts).
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import LogoMoldeMe from './LogoMoldeMe.astro';
+import { caminho, nomeLegivel, tamanhoQueCabe, type Molde } from '../../lib/molde';
+import { svgMarca } from '../../lib/marca';
+import site from '../../data/site.json';
+
+interface Props {
+  molde: Molde;
+  titulo: string;
+  pdf: ImageMetadata;
+}
+const { molde, titulo, pdf } = Astro.props;
+const { largura, altura, pecas } = molde;
+// Unidade de traço: o desenho ocupa ~700 px de largura numa tela de computador.
+const u = largura / 700;
+const f = (v: number) => Math.round(v * 100) / 100;
+const tamanhoNome = f(Math.max(11 * u, 1));
+const tamanhoNota = f(8 * u);
+const lista = pecas.map((p) => `${nomeLegivel(p.nome)} (${p.quantidade})`).join(', ');
+// a marca é um <svg> do tamanho do desenho (em unidades do viewBox), aninhado por cima das peças
+const marca = svgMarca(largura, altura, site.nomeCompleto);
+---
+<figure class="molde" data-molde data-modo="pdf">
+  <div class="molde__mesa">
+    <div class="molde__folha">
+      <Image
+        class="molde__pdf"
+        src={pdf}
+        alt={`Molde original em PDF, feito no molde.me: ${titulo}, com ${pecas.length} peças (${lista}), linhas de corte e de costura e o fio do tecido.`}
+        widths={[800, 1400, 2000]}
+        sizes="(min-width: 960px) 55vw, 92vw"
+      />
+      <svg
+        class="molde__svg"
+        viewBox={`0 0 ${largura} ${altura}`}
+        role="img"
+        aria-label={`Molde animado: ${titulo}, com ${pecas.length} peças. Toque numa peça para destacá-la.`}
+      >
+        {pecas.map((p, i) => {
+          const nome = f(tamanhoQueCabe(p, tamanhoNome));
+          const nota = f(Math.min(tamanhoNota, nome * 0.8));
+          return (
+            <g class="peca" data-peca={i} data-nome={`${nomeLegivel(p.nome)} · ${p.quantidade}`}>
+              <path class="peca__corte" d={caminho(p.corte, true)} pathLength="1" stroke-width={f(1.8 * u)} />
+              {p.costura && (
+                <path class="peca__costura" d={caminho(p.costura, true)} stroke-width={f(1 * u)} stroke-dasharray={`${f(4 * u)} ${f(3 * u)}`} />
+              )}
+              {p.linhas.map((l) => <path class="peca__linha" d={caminho(l, false)} stroke-width={f(1.2 * u)} />)}
+              <g class="peca__textos" transform={`translate(${p.rotulo.x} ${p.rotulo.y}) rotate(${p.rotulo.angulo})`}>
+                <text class="peca__nome" font-size={nome}>{p.nome}</text>
+                {p.quantidade && <text class="peca__qtd" y={f(nome * 1.15)} font-size={nota}>{p.quantidade}</text>}
+              </g>
+              {p.anotacoes.map((a) => (
+                <text class="peca__nota" font-size={tamanhoNota} transform={`translate(${a.x} ${a.y}) rotate(${a.angulo})`}>{a.texto}</text>
+              ))}
+            </g>
+          );
+        })}
+        <g class="molde__marca" data-marca aria-hidden="true" set:html={marca} />
+      </svg>
+    </div>
+  </div>
+  <figcaption class="molde__rodape">
+    <p class="molde__origem">Molde feito no <LogoMoldeMe /></p>
+    <button type="button" class="botao molde__trocar" data-molde-trocar aria-pressed="false" hidden>Ver o molde animado</button>
+  </figcaption>
+  <p class="molde__peca" data-molde-peca aria-live="polite"></p>
+</figure>
+
+<style>
+  .molde { margin: 0; }
+  /* No PDF, a folha branca como saiu do molde.me; animado, a base de corte (grade) aparece por baixo. */
+  .molde__mesa {
+    position: relative; padding: clamp(8px, 1.6vw, 18px); border-radius: 6px;
+    background: #fff; border: 1px solid var(--linha);
+  }
+  .molde__mesa::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+    background:
+      linear-gradient(#65160014 1px, transparent 1px) 0 0 / 100px 100px,
+      linear-gradient(90deg, #65160014 1px, transparent 1px) 0 0 / 100px 100px,
+      linear-gradient(#6516000a 1px, transparent 1px) 0 0 / 20px 20px,
+      linear-gradient(90deg, #6516000a 1px, transparent 1px) 0 0 / 20px 20px,
+      var(--papel-escuro);
+  }
+  .molde[data-modo='animado'] .molde__mesa::before { opacity: 1; }
+  /* PDF e desenho no mesmo lugar e no mesmo enquadramento: as linhas novas caem sobre as do PDF */
+  .molde__folha { position: relative; display: grid; }
+  .molde__folha > :global(*) { grid-area: 1 / 1; width: 100%; height: auto; }
+  .molde__folha :global(.molde__pdf) { display: block; }
+  /* O desenho fica explicitamente por cima: enquanto a opacidade do PDF está em transição, o PDF vira
+     um contexto de empilhamento e seria pintado POR CIMA de um SVG sem posição, escondendo o traçado. */
+  .molde__folha :global(.molde__pdf) { position: relative; z-index: 0; }
+  .molde__svg { position: relative; z-index: 1; display: block; overflow: visible; visibility: hidden; opacity: 0; }
+  .molde[data-modo='animado'] :global(.molde__pdf) { opacity: 0; pointer-events: none; }
+  .molde[data-modo='animado'] .molde__svg { visibility: visible; opacity: 1; }
+
+  .peca { transition: opacity 0.25s; cursor: pointer; }
+  .peca__corte { fill: #fffdf8; stroke: var(--bordo); stroke-linejoin: round; transition: fill 0.25s; }
+  .peca__costura { fill: none; stroke: var(--bordo-claro); stroke-opacity: 0.75; }
+  .peca__linha { fill: none; stroke: var(--grafite); stroke-linecap: round; stroke-linejoin: round; }
+  .peca__textos, .peca__nota, .molde__marca { pointer-events: none; }
+  .peca__nome, .peca__qtd, .peca__nota { font-family: var(--fonte-display); text-anchor: middle; dominant-baseline: central; }
+  .peca__nome { font-weight: 600; fill: var(--bordo); }
+  .peca__qtd { font-weight: 500; fill: var(--grafite); }
+  .peca__nota { font-weight: 500; fill: var(--grafite); opacity: 0.8; }
+
+  /* Destaque de uma peça. */
+  .molde[data-destaque] .peca { opacity: 0.3; }
+  .molde[data-destaque] .peca.peca--ativa { opacity: 1; }
+  .peca--ativa .peca__corte { fill: #f7e7df; }
+
+  .molde__rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin-top: 0.9rem; }
+  .molde__origem { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 0.9rem; color: var(--grafite); }
+  .molde__trocar { padding: 0.55rem 1.1rem; cursor: pointer; font-family: var(--fonte-texto); }
+  .molde__peca { min-height: 1.6em; margin: 0.5rem 0 0; font-size: 0.9rem; color: var(--grafite); }
+  .molde[data-modo='pdf'] .molde__peca { visibility: hidden; }
+
+  /* Ao virar animação, as linhas de corte são traçadas todas ao mesmo tempo por cima do PDF, que
+     continua inteiro por baixo. Só depois o PDF some, NO MESMO tempo em que o papel, a costura, o fio
+     e os nomes do desenho aparecem por cima dele: nada some para voltar em seguida (antes o PDF sumia
+     primeiro e o molde parecia começar, voltar e começar de novo). Com movimento reduzido, troca direto. */
+  @media (prefers-reduced-motion: no-preference) {
+    .molde__mesa::before, .molde__folha :global(.molde__pdf) { transition: opacity 0.4s; }
+    .molde__svg { transition: opacity 0.4s, visibility 0s 0.4s; }
+    .molde[data-modo='animado'] .molde__svg { transition: opacity 0.2s; }
+    .molde[data-modo='animado'] .molde__mesa::before,
+    .molde[data-modo='animado'] :global(.molde__pdf) { transition: opacity 0.6s ease 1.3s; }
+    .molde--desenhar .peca__corte {
+      stroke-dasharray: 1;
+      animation: molde-tracar 1.6s cubic-bezier(0.45, 0, 0.25, 1) both, molde-papel 0.6s ease 1.3s both;
+    }
+    .molde--desenhar :is(.peca__costura, .peca__linha, .peca__textos, .peca__nota, .molde__marca) { animation: molde-aparecer 0.6s ease 1.3s both; }
+  }
+  @keyframes molde-tracar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes molde-papel { from { fill-opacity: 0; } to { fill-opacity: 1; } }
+  @keyframes molde-aparecer { from { opacity: 0; } to { opacity: 1; } }
+</style>

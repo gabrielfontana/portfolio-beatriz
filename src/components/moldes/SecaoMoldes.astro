@@ -1,0 +1,171 @@
+---
+// Logo depois do sobre: os moldes da Beatriz, cada um com o processo do croqui à peça pronta.
+// O molde é o foco (coluna larga) e abre como o PDF do molde.me; croqui e fotos aparecem só quando a pasta tem.
+import type { ImageMetadata } from 'astro';
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import DesenhoMolde from './DesenhoMolde.astro';
+import RoloTecido from './RoloTecido.astro';
+import { lerDxf, montarMolde } from '../../lib/molde';
+
+const arquivos = import.meta.glob<string>('/src/content/moldes/*/molde.dxf', { eager: true, query: '?raw', import: 'default' });
+const pdfs = import.meta.glob<ImageMetadata>('/src/content/moldes/*/molde.jpg', { eager: true, import: 'default' });
+const projetos = (await getCollection('moldes'))
+  .sort((a, b) => a.data.ordem - b.data.ordem)
+  .map((m) => {
+    const dxf = arquivos[`/src/content/moldes/${m.id}/molde.dxf`];
+    if (!dxf) throw new Error(`Falta o molde.dxf em src/content/moldes/${m.id}`);
+    const pdf = pdfs[`/src/content/moldes/${m.id}/molde.jpg`];
+    if (!pdf) throw new Error(`Falta o molde.jpg em src/content/moldes/${m.id}: rode npm run moldes`);
+    return { id: m.id, ...m.data, molde: montarMolde(lerDxf(dxf)), pdf };
+  });
+---
+<section class="moldes" id="moldes" aria-labelledby="t-moldes">
+  <header class="container moldes-topo">
+    <span class="fita-metrica fita-metrica--h moldes-topo__fita" aria-hidden="true"></span>
+    <h2 id="t-moldes" data-anim="revelar">Moldes</h2>
+    <p class="moldes-topo__linha">
+      O caminho de cada peça: do croqui ao molde que a Beatriz traçou no molde.me, até a roupa pronta e vestida.
+    </p>
+  </header>
+
+  {projetos.map((p, i) => {
+    const etapas = 1 + (p.croqui ? 1 : 0) + (p.resultado.length ? 1 : 0);
+    // o tecido só aparece nas peças que têm imagem, embaixo da foto da peça pronta (ou do croqui, se
+    // ainda não houver foto); sem imagem nenhuma, a peça mostra só o molde
+    const tecido = etapas > 1 ? p.tecido : undefined;
+    const tecidoNaFoto = Boolean(tecido) && p.resultado.length > 0;
+    let n = 0;
+    return (
+      <article class="projeto container" id={`molde-${p.id}`} aria-labelledby={`t-molde-${p.id}`} data-projeto>
+        <header class="projeto__topo">
+          <span class="projeto__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+          <div class="projeto__nome">
+            {p.tipo && <p class="projeto__tipo">{p.tipo}</p>}
+            <h3 id={`t-molde-${p.id}`}>{p.titulo}</h3>
+          </div>
+          {p.texto && <p class="projeto__texto">{p.texto}</p>}
+        </header>
+
+        <ol class:list={['etapas', `etapas--${etapas}`, { 'etapas--sem-croqui': !p.croqui }]} aria-label={`Processo: ${p.titulo}`}>
+          {p.croqui && (
+            <li class="etapa etapa--croqui">
+              <p class="etapa__rotulo"><span class="etapa__num">{++n}</span>Croqui</p>
+              <figure class="etapa__quadro etapa__quadro--croqui">
+                <Image
+                  src={p.croqui.imagem}
+                  alt={p.croqui.alt}
+                  widths={[320, 640, 960]}
+                  sizes="(min-width: 960px) 22vw, 90vw"
+                />
+              </figure>
+              {tecido && !tecidoNaFoto && <div class="etapa__tecido"><RoloTecido tecido={tecido} /></div>}
+            </li>
+          )}
+          <li class="etapa etapa--molde">
+            <p class="etapa__rotulo"><span class="etapa__num">{++n}</span>Molde</p>
+            <DesenhoMolde molde={p.molde} titulo={p.titulo} pdf={p.pdf} />
+          </li>
+          {p.resultado.length > 0 && (
+            <li class="etapa etapa--resultado">
+              <p class="etapa__rotulo"><span class="etapa__num">{++n}</span>Peça pronta</p>
+              <div class="etapa__fotos">
+                {p.resultado.map((foto) => (
+                  <figure class="etapa__foto">
+                    <div class="etapa__quadro">
+                      <Image src={foto.imagem} alt={foto.alt} widths={[320, 640, 960]} sizes="(min-width: 960px) 22vw, 45vw" />
+                    </div>
+                    {foto.legenda && <figcaption>{foto.legenda}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+              {tecido && tecidoNaFoto && <div class="etapa__tecido"><RoloTecido tecido={tecido} /></div>}
+            </li>
+          )}
+        </ol>
+      </article>
+    );
+  })}
+</section>
+
+<script>
+  import '../../scripts/moldes.ts';
+</script>
+
+<style>
+  .moldes { scroll-margin-top: var(--altura-menu, 3.3rem); padding-bottom: 1rem; }
+  /* linha fina separando do sobre, na largura do container */
+  .moldes { background: linear-gradient(var(--linha), var(--linha)) top / min(100% - 2 * var(--gutter), var(--max)) 1px no-repeat; }
+  .moldes-topo { position: relative; padding-block: 3.5rem 1rem; }
+  .moldes-topo__fita { position: absolute; top: 0; left: 0; }
+  .moldes-topo h2 { font-size: clamp(2.4rem, 6vw, 4.5rem); }
+  .moldes-topo__linha { font-size: 1.15rem; margin: 1rem 0 0; max-width: 62ch; }
+
+  .projeto { padding-block: 2.5rem 3rem; scroll-margin-top: var(--altura-menu, 3.3rem); }
+  .projeto + .projeto { border-top: 1px solid var(--linha); }
+  /* número e título numa linha */
+  .projeto__topo { display: grid; grid-template-columns: auto 1fr; gap: 0.7rem 1rem; align-items: end; margin-bottom: 2rem; }
+  .projeto__num { font-family: var(--fonte-display); font-weight: 600; font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 0.9; color: #b07468; }
+  .projeto__tipo { margin: 0 0 0.2rem; font-family: var(--fonte-display); font-weight: 500; color: var(--grafite); }
+  .projeto__nome h3 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+  .projeto__texto { grid-column: 1 / -1; }
+  .etapa__tecido { margin-top: 0.9rem; }
+  /* No celular, o título encolhe com a tela para caber numa linha (o mais longo tem ~16 em de largura). */
+  @media (max-width: 959px) {
+    .projeto__num { font-size: 1.9rem; }
+    .projeto__nome h3 { font-size: min(1.7rem, (100vw - 5.5rem) / 16); }
+  }
+  .projeto__texto { margin: 0; max-width: 62ch; }
+  @media (min-width: 960px) {
+    .projeto__topo { column-gap: 1.5rem; }
+    .projeto__nome h3 { white-space: nowrap; }
+  }
+
+  /* Etapas ligadas por um pesponto: no celular desce pela esquerda; no computador, corre por cima. */
+  .etapas { list-style: none; margin: 0; padding: 0 0 0 2.6rem; position: relative; display: grid; gap: 2rem; }
+  .etapas::before {
+    content: ''; position: absolute; top: 0.9rem; bottom: 0; left: 0.9rem;
+    border-left: 1.5px dashed var(--bordo-claro);
+  }
+  .etapas--1 { padding-left: 0; }
+  .etapas--1::before, .etapas--1 .etapa__num { display: none; }
+  .etapa { position: relative; min-width: 0; }
+  .etapa__rotulo {
+    display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.9rem;
+    font-family: var(--fonte-display); font-weight: 600; font-size: 1.05rem; color: var(--bordo);
+  }
+  .etapa__num {
+    position: absolute; left: -2.6rem; top: 0;
+    display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%;
+    background: var(--papel); border: 1.5px solid var(--bordo-claro);
+    font-size: 0.85rem; color: var(--bordo-claro);
+  }
+  .etapa__quadro { margin: 0; position: relative; overflow: hidden; border-radius: 4px; background: #fff; }
+  /* pesponto por dentro das imagens, como nas habilidades e no retrato */
+  .etapa__quadro::after { content: ''; position: absolute; inset: 7px; pointer-events: none; border: 1.5px dashed #edeadfcc; border-radius: 2px; }
+  /* no celular o croqui fica menor, para o molde (o foco) chegar logo */
+  .etapa__quadro--croqui { max-width: 14rem; border: 1px solid var(--linha); }
+  @media (min-width: 960px) { .etapa__quadro--croqui { max-width: none; } }
+  .etapa__quadro--croqui::after { border-color: #77190b40; }
+  .etapa__quadro :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .etapa__fotos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .etapa__foto { margin: 0; }
+  .etapa__foto .etapa__quadro { aspect-ratio: 3 / 4; }
+  .etapa__foto :global(img) { object-position: 50% 30%; }
+  .etapa__foto figcaption { margin-top: 0.35rem; font-size: 0.85rem; color: var(--grafite); }
+
+  @media (min-width: 960px) {
+    .etapas { padding: 0; gap: 2.5rem; align-items: start; }
+    .etapas--3 { grid-template-columns: minmax(0, 0.75fr) minmax(0, 2fr) minmax(0, 0.75fr); }
+    .etapas--2 { grid-template-columns: minmax(0, 0.75fr) minmax(0, 2fr); }
+    /* só molde e peça pronta: o molde (o foco) continua largo, à esquerda */
+    .etapas--2.etapas--sem-croqui { grid-template-columns: minmax(0, 2fr) minmax(0, 0.75fr); }
+    .etapas::before { top: 0.9rem; left: 0; right: 0; bottom: auto; border-left: 0; border-top: 1.5px dashed var(--bordo-claro); }
+    .etapa__rotulo { position: relative; z-index: 1; width: fit-content; padding-right: 0.8rem; background: var(--papel); }
+    .etapa__num { position: static; }
+    .etapas--1 { max-width: 920px; margin-inline: auto; }
+    .etapa__fotos { grid-template-columns: 1fr; }
+    /* croqui e fotos acompanham a leitura do molde, que é mais alto */
+    .etapa--croqui, .etapa--resultado { position: sticky; top: calc(var(--altura-menu, 3.3rem) + 1rem); }
+  }
+</style>

@@ -450,7 +450,8 @@ test('visualizador: folhear é como um baralho (a carta torta endireita aos pouc
   expect(guardando.velhaPorCima).toBe(false);
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('#visualizador [data-folha-velha], #visualizador [data-folha]').forEach((e) => e.getAnimations().forEach((a) => a.play())));
   await expect(velha).toHaveCount(0);
-  expect(Math.abs(await angulo('#visualizador [data-folha]'))).toBeLessThan(0.01); // terminou reta
+  // terminou reta (espera o último quadro da animação, que pode vir logo depois de a cópia sair)
+  await expect.poll(async () => Math.abs(await angulo('#visualizador [data-folha]'))).toBeLessThan(0.01);
   await expect(page.locator('#visualizador [data-proxima]')).toBeVisible();
 });
 
@@ -605,7 +606,7 @@ test('estudos: nenhuma anotação na tela, só a prancha e os botões', async ({
   await estudo.locator('[data-proxima]').click();
   await expect(estudo.locator('[data-ponto]:visible')).toHaveCount(0);
   // o texto da anotação não aparece em lugar nenhum
-  await expect(page.getByText('cintura', { exact: false })).toHaveCount(0);
+  await expect(page.locator('#croquis').getByText('cintura', { exact: false })).toHaveCount(0);
   await expect(estudo.getByRole('button')).toHaveText(['Anterior', 'Próximo', 'Ver a prancha inteira']);
 });
 
