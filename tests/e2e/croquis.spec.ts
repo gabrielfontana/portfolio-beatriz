@@ -836,14 +836,22 @@ test('as imagens publicadas são as geradas pelo npm run croquis (quadro comum 2
   expect(tamanho[0] / tamanho[1]).toBeCloseTo(2 / 3, 2);
 });
 
-test('atualizar a página mantém a rolagem (não volta para o Sketchbook)', async ({ page }) => {
+test('atualizar a página volta ao começo (também vindo de uma âncora do menu)', async ({ page }) => {
   await abrir(page);
   await rolarAte(page, '#estudos', 0);
   await page.waitForTimeout(600); // o ClientRouter guarda a rolagem no history.state
-  const antes = await page.evaluate(() => window.scrollY);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-croquis', 'pronto');
   await page.waitForTimeout(300);
-  const depois = await page.evaluate(() => window.scrollY);
-  expect(Math.abs(depois - antes)).toBeLessThan(80);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  await page.goto('/#contato');
+  await expect(page.locator('html')).toHaveAttribute('data-croquis', 'pronto');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-croquis', 'pronto');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(new URL(page.url()).hash).toBe('');
 });

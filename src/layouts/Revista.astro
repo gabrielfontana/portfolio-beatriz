@@ -47,6 +47,17 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/adogare.otf" as="font" type="font/otf" crossorigin />
+    <!-- Atualizar a página volta ao começo (a pedido): roda antes do ClientRouter, que reaplicaria a
+         rolagem guardada no history.state, e tira a âncora (#moldes...), para o navegador não pular até ela. -->
+    <script is:inline>
+      (function () {
+        var nav = performance.getEntriesByType('navigation')[0];
+        if (!nav || nav.type !== 'reload') return;
+        history.scrollRestoration = 'manual';
+        var estado = history.state ? Object.assign({}, history.state, { scrollX: 0, scrollY: 0 }) : null;
+        history.replaceState(estado, '', location.pathname + location.search);
+      })();
+    </script>
     <ClientRouter />
   </head>
   <body>

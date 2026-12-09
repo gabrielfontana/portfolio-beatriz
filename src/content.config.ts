@@ -3,7 +3,7 @@ import { glob } from 'astro/loaders';
 
 const corHex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use cor hex de 6 dígitos entre aspas, ex.: "#ff2e88"');
 
-// Abertura da página: retrato, texto curto e habilidades. A trajetória completa fica no currículo em PDF.
+// Abertura da página: retrato e texto curto (as habilidades foram removidas a pedido). A trajetória completa fica no currículo em PDF.
 const sobre = defineCollection({
   loader: glob({ pattern: 'sobre.md', base: './src/content/sobre' }),
   schema: ({ image }) =>
@@ -13,7 +13,6 @@ const sobre = defineCollection({
       cidade: z.string(),
       retrato: image(),
       retratoAlt: z.string().min(1),
-      habilidades: z.array(z.string()).min(1),
     }),
 });
 

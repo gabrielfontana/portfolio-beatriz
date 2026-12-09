@@ -10,7 +10,7 @@ npm run dev      # abre em http://localhost:4321 e atualiza sozinho ao salvar
 
 ## Como o site está organizado
 O site é **uma página só** (`/`), lida de cima para baixo:
-1. **Sobre:** retrato, nome, um texto curto, habilidades e o botão do currículo.
+1. **Sobre:** retrato, nome, um texto curto e o botão do currículo.
 2. **Moldes:** cada peça mostra o processo, do croqui ao molde e à peça pronta.
 3. **Croquis:** o Sketchbook, os desenhos à mão e os estudos.
 4. **Contato:** WhatsApp e e-mail, fechando a página.
@@ -42,7 +42,7 @@ resultado:
 Depois de pôr ou trocar o molde, o croqui ou as fotos, rode `npm run moldes`: ele gera `molde.jpg` (a página do PDF), `croqui.jpg` e `foto-N.jpg`, no tamanho certo, giradas pelo celular e com a marca d'água. No croqui, o branco em volta do desenho é cortado (fica só uma margem), para o desenho aparecer grande.
 
 ## Sobre, currículo e contatos
-- Nome, cargo, cidade, texto de abertura (abaixo do `---`) e habilidades: `src/content/sobre/sobre.md`.
+- Nome, cargo, cidade, texto de abertura (abaixo do `---`): `src/content/sobre/sobre.md`.
 - Retrato: `src/content/sobre/retrato.jpg`.
 - CV em PDF: substitua `public/cv-beatriz.pdf`. A trajetória completa fica nele.
 - WhatsApp, e-mail e LinkedIn: `src/data/site.json`.

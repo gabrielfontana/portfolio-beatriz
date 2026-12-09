@@ -20,14 +20,15 @@ function limpar() {
 let primeiraMontagem = true;
 
 /**
- * Ao atualizar a página (ou voltar a ela), a rolagem é restaurada ANTES deste script: com o layout sem
- * JS, em que todos os looks aparecem em grade e a página é bem mais alta. Quando o provador empilha os
- * looks, a página encolhe e a pessoa ia parar perto do Sketchbook. Aqui, com a altura já final, a
- * rolagem salva pelo ClientRouter (history.state.scrollY) é aplicada de novo.
+ * Ao voltar à página (voltar/avançar do navegador), a rolagem é restaurada ANTES deste script: com o
+ * layout sem JS, em que todos os looks aparecem em grade e a página é bem mais alta. Quando o provador
+ * empilha os looks, a página encolhe e a pessoa ia parar perto do Sketchbook. Aqui, com a altura já
+ * final, a rolagem salva pelo ClientRouter (history.state.scrollY) é aplicada de novo. Atualizar a
+ * página volta ao começo (script no <head> do layout), então aqui só vale o back_forward.
  */
 function restaurarRolagem() {
   const navegacao = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  if (navegacao?.type !== 'reload' && navegacao?.type !== 'back_forward') return;
+  if (navegacao?.type !== 'back_forward') return;
   const y = (history.state as { scrollY?: unknown } | null)?.scrollY;
   if (typeof y === 'number' && Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
 }
